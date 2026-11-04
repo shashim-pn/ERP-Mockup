@@ -1,8 +1,64 @@
 import { useMemo, useState } from 'react';
+import {
+  Search,
+  Plus,
+  Settings,
+  Download,
+  ChevronDown,
+  ChevronRight,
+  ChevronUp,
+  ChevronLeft,
+  GripVertical,
+  X,
+  AlertTriangle
+} from 'lucide-react';
+import { expandedItTables } from './data/itData';
+import { DynamicWorkspace } from './components/DynamicWorkspace';
+import { StyledSelect, StatusPill, toneFor } from './components/StyledSelect';
+import { LandingPage } from './components/LandingPage';
+import { ItDashboard } from './components/ItDashboard';
+
+export const DESIGN_TOKENS = {
+  color: {
+    ink: '#0F172A',         // Primary text
+    muted: '#475569',       // Secondary text
+    surface: '#FFFFFF',     // Main surface background
+    sidebar: '#F6F7F9',     // Sidebar and table header background
+    line: '#E5E7EB',        // 1px borders
+    accent: '#1D4ED8',      // Actions, active nav, focus rings
+    accentHover: '#1E40AF',
+    status: {
+      success: { text: '#15803D', bg: '#F0FDF4' },
+      warning: { text: '#B45309', bg: '#FFFBEB' },
+      danger:  { text: '#B91C1C', bg: '#FEF2F2' },
+      neutral: { text: '#475569', bg: '#F1F5F9' }
+    }
+  },
+  typography: {
+    fontFamily: '"Inter", system-ui, -apple-system, sans-serif',
+    scale: {
+      meta: '12px',
+      body: '14px',
+      sectionTitle: '18px',
+      pageTitle: '24px'
+    },
+    weights: {
+      body: 400,
+      label: 500,
+      heading: 600
+    }
+  },
+  spacing: [8, 12, 16, 24, 32],
+  radius: {
+    control: '6px',
+    panel: '10px'
+  }
+} as const;
 
 export type ActiveView =
   | 'launcher'
   | 'it_home'
+  | 'it_form'
   | 'exceptions'
   // FINANCE
   | 'fin_invoices'
@@ -75,12 +131,89 @@ export type TableRowData = {
   [key: string]: any;
 };
 
+export const SERIF = { fontFamily: "'Newsreader', Georgia, serif" } as const;
+
+export type SummaryStripStatus = 'action' | 'upcoming' | 'on_track' | 'info';
+
 export type SummaryCard = {
   title: string;
   value: string | number;
   subtitle: string;
-  tone: 'red' | 'amber' | 'blue' | 'emerald';
+  tone?: 'red' | 'amber' | 'blue' | 'emerald';
+  status?: SummaryStripStatus;
 };
+
+export function resolveStripStatus(card: SummaryCard): SummaryStripStatus {
+  if (card.status) return card.status;
+  if (card.tone === 'red') return 'action';
+  if (card.tone === 'amber') return 'upcoming';
+  if (card.tone === 'emerald') return 'on_track';
+  return 'info';
+}
+
+export function StripStatusPill({ status }: { status: SummaryStripStatus }) {
+  if (status === 'action') {
+    return (
+      <span className="inline-flex items-center gap-1.5 h-6 px-2.5 rounded-[6px] bg-[#FEF2F2] text-[#B91C1C] text-[12px] font-medium leading-none shrink-0 select-none">
+        <AlertTriangle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+        <span>Action needed</span>
+      </span>
+    );
+  }
+  if (status === 'upcoming') {
+    return (
+      <span className="inline-flex items-center gap-1.5 h-6 px-2.5 rounded-[6px] bg-[#FFFBEB] text-[#B45309] text-[12px] font-medium leading-none shrink-0 select-none">
+        <AlertTriangle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+        <span>Upcoming</span>
+      </span>
+    );
+  }
+  if (status === 'on_track') {
+    return (
+      <span className="inline-flex items-center h-6 px-2.5 rounded-[6px] bg-[#F0FDF4] text-[#15803D] text-[12px] font-medium leading-none shrink-0 select-none">
+        <span>On track</span>
+      </span>
+    );
+  }
+  return (
+    <span className="inline-flex items-center h-6 px-2.5 rounded-[6px] bg-[#F1F5F9] text-[#475569] text-[12px] font-medium leading-none shrink-0 select-none">
+      <span>Info</span>
+    </span>
+  );
+}
+
+export function TableSummaryStrip({ card }: { card: SummaryCard }) {
+  const status = resolveStripStatus(card);
+
+  return (
+    <div className="w-full h-[72px] px-6 rounded-[10px] border border-[#E5E7EB] bg-white grid grid-cols-[1fr_auto_1fr] items-center gap-4">
+      {/* Left: Status Pill */}
+      <div className="flex items-center justify-start min-w-0">
+        <StripStatusPill status={status} />
+      </div>
+
+      {/* Centre: Number in serif face (about 36px) followed by label in medium weight */}
+      <div className="flex items-baseline justify-center gap-2.5 text-center min-w-0">
+        <span
+          className="text-[36px] leading-none text-[#0F172A] tabular-nums font-normal"
+          style={SERIF}
+        >
+          {card.value}
+        </span>
+        <span className="text-[14px] font-medium text-[#0F172A] whitespace-nowrap">
+          {toSentenceCase(card.title)}
+        </span>
+      </div>
+
+      {/* Right: Detail line in muted slate, 14px */}
+      <div className="flex items-center justify-end text-right min-w-0">
+        <span className="text-[14px] text-[#475569] truncate">
+          {card.subtitle}
+        </span>
+      </div>
+    </div>
+  );
+}
 
 export type TableDefinition = {
   title: string;
@@ -92,7 +225,7 @@ export type TableDefinition = {
 };
 
 export type NavItem = {
-  id: Exclude<ActiveView, 'launcher' | 'it_home' | 'exceptions'> | 'exceptions_departed_licenses';
+  id: Exclude<ActiveView, 'launcher' | 'it_form' | 'exceptions'> | 'exceptions_departed_licenses';
   label: string;
   badge: number;
 };
@@ -110,6 +243,14 @@ export type DepartmentModule = {
   badgeTotal: number;
   sections: NavSection[];
 };
+
+function toSentenceCase(str: string): string {
+  if (!str) return '';
+  return str
+    .replace(/_/g, ' ')
+    .toLowerCase()
+    .replace(/(^\w|\s\w)/g, (m) => m.toUpperCase());
+}
 
 export const departmentModules: DepartmentModule[] = [
   {
@@ -155,6 +296,13 @@ export const departmentModules: DepartmentModule[] = [
     color: '#1e40af',
     badgeTotal: 395,
     sections: [
+      {
+        id: 'overview',
+        sectionHeader: 'OVERVIEW',
+        items: [
+          { id: 'it_home', label: 'IT Home Dashboard', badge: 12 }
+        ]
+      },
       {
         id: 'assets',
         sectionHeader: 'ASSETS',
@@ -280,23 +428,24 @@ export const departmentModules: DepartmentModule[] = [
   }
 ];
 
-export const tableViews: Record<Exclude<ActiveView, 'it_home' | 'launcher'>, TableDefinition> = {
+export const tableViews: Record<Exclude<ActiveView, 'it_home' | 'it_form' | 'launcher'>, TableDefinition> = {
   exceptions: {
     title: 'Departed with Licenses',
     docType: 'License Exception',
     description: 'Hardware and software exceptions tracking former employees offboarded in HR holding active software seats.',
     summaryCard: {
-      title: 'ACTIVE EXCEPTIONS',
+      title: 'Active Exceptions',
       value: 34,
       subtitle: '8 critical severity',
-      tone: 'red'
+      tone: 'red',
+      status: 'action'
     },
     columns: [
-      { key: 'exception_id', label: 'EXCEPTION ID', isLink: true },
-      { key: 'former_employee', label: 'FORMER EMPLOYEE', isLink: true },
-      { key: 'department', label: 'DEPARTMENT', className: 'hidden sm:table-cell' },
-      { key: 'unreclaimed_license', label: 'UNRECLAIMED LICENSE' },
-      { key: 'status', label: 'STATUS', isStatus: true }
+      { key: 'exception_id', label: 'Exception ID', isLink: true },
+      { key: 'former_employee', label: 'Former Employee', isLink: true },
+      { key: 'department', label: 'Department', className: 'hidden sm:table-cell' },
+      { key: 'unreclaimed_license', label: 'Unreclaimed License' },
+      { key: 'status', label: 'Status', isStatus: true }
     ],
     rows: [
       { id: '1', exception_id: 'EXC-2024-041', sub_id: 'EXC-2024-041', former_employee: 'David Miller', department: 'Sales Operations', unreclaimed_license: 'Salesforce CRM Enterprise', status: 'Reclaim Pending' },
@@ -315,17 +464,18 @@ export const tableViews: Record<Exclude<ActiveView, 'it_home' | 'launcher'>, Tab
     docType: 'License Exception',
     description: 'Hardware and software exceptions tracking former employees offboarded in HR holding active software seats.',
     summaryCard: {
-      title: 'ACTIVE EXCEPTIONS',
+      title: 'Active Exceptions',
       value: 34,
       subtitle: '8 critical severity',
-      tone: 'red'
+      tone: 'red',
+      status: 'action'
     },
     columns: [
-      { key: 'exception_id', label: 'EXCEPTION ID', isLink: true },
-      { key: 'former_employee', label: 'FORMER EMPLOYEE', isLink: true },
-      { key: 'department', label: 'DEPARTMENT', className: 'hidden sm:table-cell' },
-      { key: 'unreclaimed_license', label: 'UNRECLAIMED LICENSE' },
-      { key: 'status', label: 'STATUS', isStatus: true }
+      { key: 'exception_id', label: 'Exception ID', isLink: true },
+      { key: 'former_employee', label: 'Former Employee', isLink: true },
+      { key: 'department', label: 'Department', className: 'hidden sm:table-cell' },
+      { key: 'unreclaimed_license', label: 'Unreclaimed License' },
+      { key: 'status', label: 'Status', isStatus: true }
     ],
     rows: [
       { id: '1', exception_id: 'EXC-2024-041', sub_id: 'EXC-2024-041', former_employee: 'David Miller', department: 'Sales Operations', unreclaimed_license: 'Salesforce CRM Enterprise', status: 'Reclaim Pending' },
@@ -345,12 +495,12 @@ export const tableViews: Record<Exclude<ActiveView, 'it_home' | 'launcher'>, Tab
     docType: 'Finance Invoice',
     description: 'Enterprise procurement billing and supplier payment processing.',
     columns: [
-      { key: 'invoice_id', label: 'INVOICE ID', isLink: true },
-      { key: 'vendor_name', label: 'VENDOR NAME', isLink: true },
-      { key: 'amount', label: 'AMOUNT' },
-      { key: 'due_date', label: 'DUE DATE', className: 'hidden sm:table-cell' },
-      { key: 'department', label: 'DEPARTMENT', className: 'hidden md:table-cell' },
-      { key: 'status', label: 'STATUS', isStatus: true }
+      { key: 'invoice_id', label: 'Invoice ID', isLink: true },
+      { key: 'vendor_name', label: 'Vendor Name', isLink: true },
+      { key: 'amount', label: 'Amount' },
+      { key: 'due_date', label: 'Due Date', className: 'hidden sm:table-cell' },
+      { key: 'department', label: 'Department', className: 'hidden md:table-cell' },
+      { key: 'status', label: 'Status', isStatus: true }
     ],
     rows: [
       { id: '1', invoice_id: 'INV-2026-089', sub_id: 'INV-2026-089', vendor_name: 'Dell Global Procurement', amount: '$14,200', due_date: '2026-11-15', department: 'IT Ops', status: 'Pending' },
@@ -364,11 +514,11 @@ export const tableViews: Record<Exclude<ActiveView, 'it_home' | 'launcher'>, Tab
     docType: 'Payment Record',
     description: 'Bank disbursements and supplier clearing transactions.',
     columns: [
-      { key: 'payment_id', label: 'PAYMENT ID', isLink: true },
-      { key: 'beneficiary', label: 'BENEFICIARY', isLink: true },
-      { key: 'payment_method', label: 'METHOD', className: 'hidden sm:table-cell' },
-      { key: 'processed_date', label: 'PROCESSED DATE', className: 'hidden md:table-cell' },
-      { key: 'status', label: 'STATUS', isStatus: true }
+      { key: 'payment_id', label: 'Payment ID', isLink: true },
+      { key: 'beneficiary', label: 'Beneficiary', isLink: true },
+      { key: 'payment_method', label: 'Method', className: 'hidden sm:table-cell' },
+      { key: 'processed_date', label: 'Processed Date', className: 'hidden md:table-cell' },
+      { key: 'status', label: 'Status', isStatus: true }
     ],
     rows: [
       { id: '1', payment_id: 'PAY-2026-041', sub_id: 'PAY-2026-041', beneficiary: 'Microsoft Enterprise', payment_method: 'Wire Transfer', processed_date: '2026-10-21', status: 'Completed' },
@@ -381,11 +531,11 @@ export const tableViews: Record<Exclude<ActiveView, 'it_home' | 'launcher'>, Tab
     docType: 'Commercial Agreement',
     description: 'Vendor master agreements and commercial licensing terms.',
     columns: [
-      { key: 'contract_id', label: 'CONTRACT ID', isLink: true },
-      { key: 'title', label: 'AGREEMENT TITLE', isLink: true },
-      { key: 'vendor', label: 'VENDOR', className: 'hidden sm:table-cell' },
-      { key: 'term_length', label: 'TERMS', className: 'hidden md:table-cell' },
-      { key: 'status', label: 'STATUS', isStatus: true }
+      { key: 'contract_id', label: 'Contract ID', isLink: true },
+      { key: 'title', label: 'Agreement Title', isLink: true },
+      { key: 'vendor', label: 'Vendor', className: 'hidden sm:table-cell' },
+      { key: 'term_length', label: 'Terms', className: 'hidden md:table-cell' },
+      { key: 'status', label: 'Status', isStatus: true }
     ],
     rows: [
       { id: '1', contract_id: 'CTR-2026-01', sub_id: 'CTR-2026-01', title: 'Microsoft Enterprise Agreement (EA)', vendor: 'Microsoft', term_length: '36 Months', status: 'Active' },
@@ -398,11 +548,11 @@ export const tableViews: Record<Exclude<ActiveView, 'it_home' | 'launcher'>, Tab
     docType: 'Purchase Order',
     description: 'Approved hardware and software requisition orders.',
     columns: [
-      { key: 'po_id', label: 'PO NUMBER', isLink: true },
-      { key: 'description', label: 'DESCRIPTION', isLink: true },
-      { key: 'amount', label: 'AMOUNT' },
-      { key: 'requestor', label: 'REQUESTOR', className: 'hidden md:table-cell' },
-      { key: 'status', label: 'STATUS', isStatus: true }
+      { key: 'po_id', label: 'PO Number', isLink: true },
+      { key: 'description', label: 'Description', isLink: true },
+      { key: 'amount', label: 'Amount' },
+      { key: 'requestor', label: 'Requestor', className: 'hidden md:table-cell' },
+      { key: 'status', label: 'Status', isStatus: true }
     ],
     rows: [
       { id: '1', po_id: 'PO-2026-901', sub_id: 'PO-2026-901', description: '50x ThinkPad X1 Laptops for Engineering', amount: '$85,000', requestor: 'Ketan Patel', status: 'Approved' },
@@ -414,10 +564,10 @@ export const tableViews: Record<Exclude<ActiveView, 'it_home' | 'launcher'>, Tab
     docType: 'Financial Statement',
     description: 'Quarterly IT spend allocation and department cost center audits.',
     columns: [
-      { key: 'report_id', label: 'REPORT ID', isLink: true },
-      { key: 'report_title', label: 'REPORT TITLE', isLink: true },
-      { key: 'period', label: 'PERIOD', className: 'hidden sm:table-cell' },
-      { key: 'status', label: 'STATUS', isStatus: true }
+      { key: 'report_id', label: 'Report ID', isLink: true },
+      { key: 'report_title', label: 'Report Title', isLink: true },
+      { key: 'period', label: 'Period', className: 'hidden sm:table-cell' },
+      { key: 'status', label: 'Status', isStatus: true }
     ],
     rows: [
       { id: '1', report_id: 'FIN-REP-Q3', sub_id: 'FIN-REP-Q3', report_title: 'Q3 IT Infrastructure Spend Audit', period: '2026 Q3', status: 'Verified' },
@@ -431,11 +581,11 @@ export const tableViews: Record<Exclude<ActiveView, 'it_home' | 'launcher'>, Tab
     docType: 'Employee Record',
     description: 'Master HR user database and department organization chart.',
     columns: [
-      { key: 'emp_id', label: 'EMPLOYEE ID', isLink: true },
-      { key: 'full_name', label: 'FULL NAME', isLink: true },
-      { key: 'department', label: 'DEPARTMENT', className: 'hidden sm:table-cell' },
-      { key: 'job_title', label: 'JOB TITLE', className: 'hidden md:table-cell' },
-      { key: 'status', label: 'STATUS', isStatus: true }
+      { key: 'emp_id', label: 'Employee ID', isLink: true },
+      { key: 'full_name', label: 'Full Name', isLink: true },
+      { key: 'department', label: 'Department', className: 'hidden sm:table-cell' },
+      { key: 'job_title', label: 'Job Title', className: 'hidden md:table-cell' },
+      { key: 'status', label: 'Status', isStatus: true }
     ],
     rows: [
       { id: '1', emp_id: 'EMP-1001', sub_id: 'EMP-1001', full_name: 'Ananya Das', department: 'Engineering', job_title: 'Senior Product Manager', status: 'Active' },
@@ -450,11 +600,11 @@ export const tableViews: Record<Exclude<ActiveView, 'it_home' | 'launcher'>, Tab
     docType: 'Leave Request',
     description: 'Employee paid time off and medical absence workflow.',
     columns: [
-      { key: 'request_id', label: 'REQUEST ID', isLink: true },
-      { key: 'employee', label: 'EMPLOYEE', isLink: true },
-      { key: 'leave_type', label: 'TYPE', className: 'hidden sm:table-cell' },
-      { key: 'dates', label: 'DATES', className: 'hidden md:table-cell' },
-      { key: 'status', label: 'STATUS', isStatus: true }
+      { key: 'request_id', label: 'Request ID', isLink: true },
+      { key: 'employee', label: 'Employee', isLink: true },
+      { key: 'leave_type', label: 'Type', className: 'hidden sm:table-cell' },
+      { key: 'dates', label: 'Dates', className: 'hidden md:table-cell' },
+      { key: 'status', label: 'Status', isStatus: true }
     ],
     rows: [
       { id: '1', request_id: 'LVR-2026-01', sub_id: 'LVR-2026-01', employee: 'Maya Chen', leave_type: 'Annual Leave', dates: 'Nov 12 - Nov 16', status: 'Approved' },
@@ -466,11 +616,11 @@ export const tableViews: Record<Exclude<ActiveView, 'it_home' | 'launcher'>, Tab
     docType: 'Onboarding Case',
     description: 'New hire IT provisioning and department orientation tasks.',
     columns: [
-      { key: 'case_id', label: 'CASE ID', isLink: true },
-      { key: 'candidate_name', label: 'CANDIDATE NAME', isLink: true },
-      { key: 'department', label: 'DEPARTMENT', className: 'hidden sm:table-cell' },
-      { key: 'start_date', label: 'START DATE', className: 'hidden md:table-cell' },
-      { key: 'status', label: 'STATUS', isStatus: true }
+      { key: 'case_id', label: 'Case ID', isLink: true },
+      { key: 'candidate_name', label: 'Candidate Name', isLink: true },
+      { key: 'department', label: 'Department', className: 'hidden sm:table-cell' },
+      { key: 'start_date', label: 'Start Date', className: 'hidden md:table-cell' },
+      { key: 'status', label: 'Status', isStatus: true }
     ],
     rows: [
       { id: '1', case_id: 'ONB-2026-11', sub_id: 'ONB-2026-11', candidate_name: 'Priya Sharma', department: 'Product Design', start_date: '2026-11-01', status: 'In Progress' },
@@ -482,10 +632,10 @@ export const tableViews: Record<Exclude<ActiveView, 'it_home' | 'launcher'>, Tab
     docType: 'Payroll Record',
     description: 'Monthly compensation logs and tax clearing receipts.',
     columns: [
-      { key: 'pay_id', label: 'PAYROLL ID', isLink: true },
-      { key: 'period', label: 'PAY PERIOD', isLink: true },
-      { key: 'disbursement', label: 'DISBURSEMENT', className: 'hidden sm:table-cell' },
-      { key: 'status', label: 'STATUS', isStatus: true }
+      { key: 'pay_id', label: 'Payroll ID', isLink: true },
+      { key: 'period', label: 'Pay Period', isLink: true },
+      { key: 'disbursement', label: 'Disbursement', className: 'hidden sm:table-cell' },
+      { key: 'status', label: 'Status', isStatus: true }
     ],
     rows: [
       { id: '1', pay_id: 'PAY-2026-10', sub_id: 'PAY-2026-10', period: 'October 2026', disbursement: '$412,000', status: 'Completed' },
@@ -499,14 +649,14 @@ export const tableViews: Record<Exclude<ActiveView, 'it_home' | 'launcher'>, Tab
     docType: 'IT Asset',
     description: 'Hardware CMDB registry with dual-list Slashbucket column selection and horizontal forms.',
     columns: [
-      { key: 'asset_name', label: 'ASSET NAME', isLink: true },
-      { key: 'asset_type', label: 'ASSET TYPE' },
-      { key: 'assigned_to', label: 'ASSIGNED TO' },
-      { key: 'assigned_to_source', label: 'ASSIGNED TO SOURCE', className: 'hidden md:table-cell' },
-      { key: 'compliance', label: 'COMPLIANCE', isStatus: true },
-      { key: 'lifecycle_review', label: 'LIFECYCLE REVIEW', className: 'hidden lg:table-cell' },
-      { key: 'lifecycle_state', label: 'LIFECYCLE STATE', isStatus: true },
-      { key: 'age', label: 'AGE', className: 'hidden lg:table-cell' }
+      { key: 'asset_name', label: 'Asset Name', isLink: true },
+      { key: 'asset_type', label: 'Asset Type' },
+      { key: 'assigned_to', label: 'Assigned To' },
+      { key: 'assigned_to_source', label: 'Assigned To Source', className: 'hidden md:table-cell' },
+      { key: 'compliance', label: 'Compliance', isStatus: true },
+      { key: 'lifecycle_review', label: 'Lifecycle Review', className: 'hidden lg:table-cell' },
+      { key: 'lifecycle_state', label: 'Lifecycle State', isStatus: true },
+      { key: 'age', label: 'Age', className: 'hidden lg:table-cell' }
     ],
     rows: [
       { id: 'ITA-00601', asset_name: 'Lenovo ThinkPad X1 Carbon Gen 11 21HM004FUS', sub_id: 'ITA-00601', asset_type: 'Laptop', assigned_to: 'Syed Hashim', assigned_to_source: '• Manual', compliance: 'Compliant', lifecycle_review: 'Approved', lifecycle_state: 'In Stock', age: '1 w' },
@@ -526,14 +676,14 @@ export const tableViews: Record<Exclude<ActiveView, 'it_home' | 'launcher'>, Tab
     docType: 'Asset Event',
     description: 'Historical audit trail of asset transfers, maintenance checks, and custody changes.',
     columns: [
-      { key: 'event_id', label: 'EVENT ID', isLink: true },
-      { key: 'asset_id', label: 'ASSET ID', className: 'hidden sm:table-cell' },
-      { key: 'asset_name', label: 'ASSET NAME', isLink: true },
-      { key: 'event_type', label: 'EVENT TYPE' },
-      { key: 'initiated_by', label: 'INITIATED BY', className: 'hidden md:table-cell' },
-      { key: 'timestamp', label: 'TIMESTAMP', className: 'hidden lg:table-cell' },
-      { key: 'event_details', label: 'EVENT DETAILS', className: 'hidden xl:table-cell' },
-      { key: 'status', label: 'STATUS', isStatus: true }
+      { key: 'event_id', label: 'Event ID', isLink: true },
+      { key: 'asset_id', label: 'Asset ID', className: 'hidden sm:table-cell' },
+      { key: 'asset_name', label: 'Asset Name', isLink: true },
+      { key: 'event_type', label: 'Event Type' },
+      { key: 'initiated_by', label: 'Initiated By', className: 'hidden md:table-cell' },
+      { key: 'timestamp', label: 'Timestamp', className: 'hidden lg:table-cell' },
+      { key: 'event_details', label: 'Event Details', className: 'hidden xl:table-cell' },
+      { key: 'status', label: 'Status', isStatus: true }
     ],
     rows: [
       { id: '1', event_id: 'EVT-2024-0891', sub_id: 'EVT-2024-0891', asset_id: 'ITA-00605', asset_name: 'Lenovo ThinkPad X1 Carbon Gen 11', event_type: 'Transfer Custody', initiated_by: 'Syed Hashim', timestamp: '2024-10-21 09:15', event_details: 'Assigned to Ananya Roy (Design Dept)', status: 'Completed' },
@@ -548,20 +698,21 @@ export const tableViews: Record<Exclude<ActiveView, 'it_home' | 'launcher'>, Tab
     docType: 'Warranty Report',
     description: 'Hardware equipment with manufacturer or OEM warranty ending within the next 90 days.',
     summaryCard: {
-      title: 'EXPIRING IN 30 DAYS',
+      title: 'Expiring in 30 days',
       value: 8,
       subtitle: 'Critical attention required for OEM renewals',
-      tone: 'amber'
+      tone: 'amber',
+      status: 'upcoming'
     },
     columns: [
-      { key: 'asset_id', label: 'ASSET ID', isLink: true },
-      { key: 'asset_name', label: 'ASSET NAME', isLink: true },
-      { key: 'manufacturer', label: 'MANUFACTURER', className: 'hidden sm:table-cell' },
-      { key: 'serial_no', label: 'SERIAL NO', className: 'hidden md:table-cell' },
-      { key: 'warranty_end', label: 'WARRANTY END', className: 'hidden lg:table-cell' },
-      { key: 'days_left', label: 'DAYS LEFT' },
-      { key: 'support_vendor', label: 'SUPPORT VENDOR', className: 'hidden lg:table-cell' },
-      { key: 'action_status', label: 'ACTION STATUS', isStatus: true }
+      { key: 'asset_id', label: 'Asset ID', isLink: true },
+      { key: 'asset_name', label: 'Asset Name', isLink: true },
+      { key: 'manufacturer', label: 'Manufacturer', className: 'hidden sm:table-cell' },
+      { key: 'serial_no', label: 'Serial No', className: 'hidden md:table-cell' },
+      { key: 'warranty_end', label: 'Warranty End', className: 'hidden lg:table-cell' },
+      { key: 'days_left', label: 'Days Left' },
+      { key: 'support_vendor', label: 'Support Vendor', className: 'hidden lg:table-cell' },
+      { key: 'action_status', label: 'Action Status', isStatus: true }
     ],
     rows: [
       { id: '1', asset_id: 'ITA-00512', sub_id: 'ITA-00512', asset_name: 'Dell Latitude 7420 Core i7', manufacturer: 'Dell', serial_no: 'SN-DEL-992101', warranty_end: '2024-11-10', days_left: '14 days', support_vendor: 'Dell ProSupport', action_status: 'Renewal Pending' },
@@ -573,19 +724,20 @@ export const tableViews: Record<Exclude<ActiveView, 'it_home' | 'launcher'>, Tab
     docType: 'Audit Schedule',
     description: 'Hardware assets scheduled for physical barcode verification and inventory scan.',
     summaryCard: {
-      title: 'AUDITS OVERDUE',
+      title: 'Audits Overdue',
       value: 12,
       subtitle: 'Barcode verification and location check required',
-      tone: 'blue'
+      tone: 'blue',
+      status: 'action'
     },
     columns: [
-      { key: 'asset_id', label: 'ASSET ID', isLink: true },
-      { key: 'asset_name', label: 'ASSET NAME', isLink: true },
-      { key: 'last_audit_date', label: 'LAST AUDIT DATE', className: 'hidden md:table-cell' },
-      { key: 'audit_location', label: 'AUDIT LOCATION', className: 'hidden sm:table-cell' },
-      { key: 'auditor', label: 'AUDITOR', className: 'hidden lg:table-cell' },
-      { key: 'status', label: 'STATUS', isStatus: true },
-      { key: 'due_date', label: 'DUE DATE', className: 'hidden lg:table-cell' }
+      { key: 'asset_id', label: 'Asset ID', isLink: true },
+      { key: 'asset_name', label: 'Asset Name', isLink: true },
+      { key: 'last_audit_date', label: 'Last Audit Date', className: 'hidden md:table-cell' },
+      { key: 'audit_location', label: 'Audit Location', className: 'hidden sm:table-cell' },
+      { key: 'auditor', label: 'Auditor', className: 'hidden lg:table-cell' },
+      { key: 'status', label: 'Status', isStatus: true },
+      { key: 'due_date', label: 'Due Date', className: 'hidden lg:table-cell' }
     ],
     rows: [
       { id: '1', asset_id: 'AUD-2026-11', sub_id: 'AUD-2026-11', asset_name: 'Cisco Catalyst Switch 9300', last_audit_date: '2025-10-15', audit_location: 'Building A - Rack 04', auditor: 'NetSec Team', status: 'Overdue', due_date: '2026-10-15' },
@@ -597,12 +749,12 @@ export const tableViews: Record<Exclude<ActiveView, 'it_home' | 'launcher'>, Tab
     docType: 'Software License',
     description: 'Software entitlement database, key allocations, and active subscription seats.',
     columns: [
-      { key: 'license_id', label: 'LICENSE ID', isLink: true },
-      { key: 'software_name', label: 'SOFTWARE / LICENSE NAME', isLink: true },
-      { key: 'type', label: 'TYPE', className: 'hidden sm:table-cell' },
-      { key: 'status', label: 'STATUS', isStatus: true },
-      { key: 'expiry_date', label: 'EXPIRY / RENEWAL DATE', className: 'hidden md:table-cell' },
-      { key: 'portal_admin', label: 'PORTAL ADMIN', className: 'hidden lg:table-cell' }
+      { key: 'license_id', label: 'License ID', isLink: true },
+      { key: 'software_name', label: 'Software / License Name', isLink: true },
+      { key: 'type', label: 'Type', className: 'hidden sm:table-cell' },
+      { key: 'status', label: 'Status', isStatus: true },
+      { key: 'expiry_date', label: 'Expiry / Renewal Date', className: 'hidden md:table-cell' },
+      { key: 'portal_admin', label: 'Portal Admin', className: 'hidden lg:table-cell' }
     ],
     rows: [
       { id: '1', license_id: 'LIC-00452', sub_id: 'LIC-00452', software_name: 'Microsoft 365 E3', type: 'Per User Subscription', status: 'Active', expiry_date: '2027-03-14', portal_admin: 'Syed Hashim' },
@@ -616,18 +768,19 @@ export const tableViews: Record<Exclude<ActiveView, 'it_home' | 'launcher'>, Tab
     docType: 'Compliance Record',
     description: 'Auditing entitled seat counts against actual deployed installations in the organization.',
     summaryCard: {
-      title: 'NON-COMPLIANT SUITES',
+      title: 'Non-compliant suites',
       value: 3,
       subtitle: 'True-up allocation needed before quarterly audit',
-      tone: 'amber'
+      tone: 'amber',
+      status: 'upcoming'
     },
     columns: [
-      { key: 'license_id', label: 'LICENSE ID', isLink: true },
-      { key: 'software_name', label: 'SOFTWARE NAME', isLink: true },
-      { key: 'allocated_seats', label: 'ALLOCATED SEATS', className: 'hidden sm:table-cell' },
-      { key: 'used_seats', label: 'USED SEATS', className: 'hidden sm:table-cell' },
-      { key: 'compliance_status', label: 'COMPLIANCE STATUS', isStatus: true },
-      { key: 'action_required', label: 'ACTION REQUIRED', className: 'hidden md:table-cell' }
+      { key: 'license_id', label: 'License ID', isLink: true },
+      { key: 'software_name', label: 'Software Name', isLink: true },
+      { key: 'allocated_seats', label: 'Allocated Seats', className: 'hidden sm:table-cell' },
+      { key: 'used_seats', label: 'Used Seats', className: 'hidden sm:table-cell' },
+      { key: 'compliance_status', label: 'Compliance Status', isStatus: true },
+      { key: 'action_required', label: 'Action Required', className: 'hidden md:table-cell' }
     ],
     rows: [
       { id: '1', license_id: 'CMP-LIC-01', sub_id: 'CMP-LIC-01', software_name: 'Microsoft 365 E5 Suite', allocated_seats: '500', used_seats: '542', compliance_status: 'Overallocated', action_required: 'True-Up Payment (+42)' },
@@ -639,11 +792,11 @@ export const tableViews: Record<Exclude<ActiveView, 'it_home' | 'launcher'>, Tab
     docType: 'SaaS Watchlist',
     description: 'Tracking upcoming SaaS contract renewals, pricing review terms, and cancellation deadlines.',
     columns: [
-      { key: 'app_id', label: 'RECORD ID', isLink: true },
-      { key: 'app_name', label: 'APPLICATION NAME', isLink: true },
-      { key: 'subscription_tier', label: 'SUBSCRIPTION TIER', className: 'hidden sm:table-cell' },
-      { key: 'business_owner', label: 'BUSINESS OWNER', className: 'hidden md:table-cell' },
-      { key: 'status', label: 'RENEWAL STATUS', isStatus: true }
+      { key: 'app_id', label: 'Record ID', isLink: true },
+      { key: 'app_name', label: 'Application Name', isLink: true },
+      { key: 'subscription_tier', label: 'Subscription Tier', className: 'hidden sm:table-cell' },
+      { key: 'business_owner', label: 'Business Owner', className: 'hidden md:table-cell' },
+      { key: 'status', label: 'Renewal Status', isStatus: true }
     ],
     rows: [
       { id: '1', app_id: 'SaaS-001', sub_id: 'SaaS-001', app_name: 'Salesforce Enterprise Cloud', subscription_tier: 'Unlimited Plan', business_owner: 'Sales Ops', status: 'In Negotiation' },
@@ -655,10 +808,10 @@ export const tableViews: Record<Exclude<ActiveView, 'it_home' | 'launcher'>, Tab
     docType: 'Expiry Calendar',
     description: 'Chronological timeline of software vendor maintenance and agreement end dates.',
     columns: [
-      { key: 'vendor_id', label: 'AGREEMENT ID', isLink: true },
-      { key: 'vendor_product', label: 'VENDOR PRODUCT', isLink: true },
-      { key: 'expiry_date', label: 'EXPIRY DATE', className: 'hidden sm:table-cell' },
-      { key: 'status', label: 'URGENCY', isStatus: true }
+      { key: 'vendor_id', label: 'Agreement ID', isLink: true },
+      { key: 'vendor_product', label: 'Vendor Product', isLink: true },
+      { key: 'expiry_date', label: 'Expiry Date', className: 'hidden sm:table-cell' },
+      { key: 'status', label: 'Urgency', isStatus: true }
     ],
     rows: [
       { id: '1', vendor_id: 'EXP-2026-01', sub_id: 'EXP-2026-01', vendor_product: 'Atlassian Jira Cloud Enterprise', expiry_date: '2026-11-20', status: 'Immediate Action' },
@@ -670,10 +823,10 @@ export const tableViews: Record<Exclude<ActiveView, 'it_home' | 'launcher'>, Tab
     docType: 'Cost Summary',
     description: 'Financial optimization breakdown of software licenses, recurring seats, and unallocated budget.',
     columns: [
-      { key: 'cost_id', label: 'ANALYSIS ID', isLink: true },
-      { key: 'software_title', label: 'SOFTWARE TITLE', isLink: true },
-      { key: 'annual_spend', label: 'ANNUAL SPEND', className: 'hidden sm:table-cell' },
-      { key: 'status', label: 'OPTIMIZATION STATUS', isStatus: true }
+      { key: 'cost_id', label: 'Analysis ID', isLink: true },
+      { key: 'software_title', label: 'Software Title', isLink: true },
+      { key: 'annual_spend', label: 'Annual Spend', className: 'hidden sm:table-cell' },
+      { key: 'status', label: 'Optimization Status', isStatus: true }
     ],
     rows: [
       { id: '1', cost_id: 'CST-2026-01', sub_id: 'CST-2026-01', software_title: 'Microsoft 365 E5 Suite', annual_spend: '$142,000 / yr', status: 'Compliant' },
@@ -685,12 +838,12 @@ export const tableViews: Record<Exclude<ActiveView, 'it_home' | 'launcher'>, Tab
     docType: 'Directory User',
     description: 'Entra ID user directory entries, authentication methods, and assigned SKUs.',
     columns: [
-      { key: 'account_upn', label: 'ACCOUNT (UPN)', isLink: true },
-      { key: 'display_name', label: 'DISPLAY NAME', isLink: true },
-      { key: 'department', label: 'DEPARTMENT', className: 'hidden sm:table-cell' },
-      { key: 'job_title', label: 'JOB TITLE', className: 'hidden md:table-cell' },
-      { key: 'mfa_posture', label: 'MFA POSTURE', className: 'hidden lg:table-cell' },
-      { key: 'status', label: 'STATUS', isStatus: true }
+      { key: 'account_upn', label: 'Account (UPN)', isLink: true },
+      { key: 'display_name', label: 'Display Name', isLink: true },
+      { key: 'department', label: 'Department', className: 'hidden sm:table-cell' },
+      { key: 'job_title', label: 'Job Title', className: 'hidden md:table-cell' },
+      { key: 'mfa_posture', label: 'MFA Posture', className: 'hidden lg:table-cell' },
+      { key: 'status', label: 'Status', isStatus: true }
     ],
     rows: [
       { id: '1', account_upn: 'ananya.das@company.com', sub_id: 'UPN-DAS', display_name: 'Ananya Das', department: 'Engineering', job_title: 'Senior Product Manager', mfa_posture: 'FIDO2 Hardware', status: 'Active' },
@@ -702,10 +855,10 @@ export const tableViews: Record<Exclude<ActiveView, 'it_home' | 'launcher'>, Tab
     docType: 'Security Group',
     description: 'Security groups, distribution lists, and Microsoft 365 collaborative teams in Entra ID.',
     columns: [
-      { key: 'group_id', label: 'GROUP ID', isLink: true },
-      { key: 'group_name', label: 'GROUP NAME', isLink: true },
-      { key: 'group_type', label: 'GROUP TYPE', className: 'hidden sm:table-cell' },
-      { key: 'status', label: 'SECURITY LEVEL', isStatus: true }
+      { key: 'group_id', label: 'Group ID', isLink: true },
+      { key: 'group_name', label: 'Group Name', isLink: true },
+      { key: 'group_type', label: 'Group Type', className: 'hidden sm:table-cell' },
+      { key: 'status', label: 'Security Level', isStatus: true }
     ],
     rows: [
       { id: '1', group_id: 'GRP-ENT-01', sub_id: 'GRP-ENT-01', group_name: 'SecOps-Admins', group_type: 'Security Group', status: 'Critical' },
@@ -717,10 +870,10 @@ export const tableViews: Record<Exclude<ActiveView, 'it_home' | 'launcher'>, Tab
     docType: 'Directory Role',
     description: 'Administrative directory role assignments and privileged access governance.',
     columns: [
-      { key: 'role_id', label: 'ROLE ID', isLink: true },
-      { key: 'role_name', label: 'ROLE NAME', isLink: true },
-      { key: 'permission_level', label: 'PERMISSION LEVEL', className: 'hidden sm:table-cell' },
-      { key: 'status', label: 'STATUS', isStatus: true }
+      { key: 'role_id', label: 'Role ID', isLink: true },
+      { key: 'role_name', label: 'Role Name', isLink: true },
+      { key: 'permission_level', label: 'Permission Level', className: 'hidden sm:table-cell' },
+      { key: 'status', label: 'Status', isStatus: true }
     ],
     rows: [
       { id: '1', role_id: 'ROL-DIR-01', sub_id: 'ROL-DIR-01', role_name: 'Global Administrator', permission_level: 'Critical (P1)', status: 'Quarterly Audit' },
@@ -733,9 +886,9 @@ export const tableViews: Record<Exclude<ActiveView, 'it_home' | 'launcher'>, Tab
     description: 'Microsoft 365 and cloud vendor stock keeping units (SKUs) available in tenant.',
     columns: [
       { key: 'sku_id', label: 'SKU ID', isLink: true },
-      { key: 'sku_name', label: 'SKU IDENTIFIER', isLink: true },
-      { key: 'available_seats', label: 'AVAILABLE SEATS', className: 'hidden sm:table-cell' },
-      { key: 'status', label: 'STOCK STATUS', isStatus: true }
+      { key: 'sku_name', label: 'SKU Identifier', isLink: true },
+      { key: 'available_seats', label: 'Available Seats', className: 'hidden sm:table-cell' },
+      { key: 'status', label: 'Stock Status', isStatus: true }
     ],
     rows: [
       { id: '1', sku_id: 'SKU-MS-01', sub_id: 'SKU-MS-01', sku_name: 'SPE_E3 (Microsoft 365 E3)', available_seats: '12 Available', status: 'In Stock' },
@@ -747,10 +900,10 @@ export const tableViews: Record<Exclude<ActiveView, 'it_home' | 'launcher'>, Tab
     docType: 'Portal Record',
     description: 'Single sign-on entry points and cloud admin portal access permissions.',
     columns: [
-      { key: 'portal_id', label: 'PORTAL ID', isLink: true },
-      { key: 'portal_name', label: 'PORTAL NAME', isLink: true },
-      { key: 'auth_method', label: 'AUTH METHOD', className: 'hidden sm:table-cell' },
-      { key: 'status', label: 'SECURITY APPROVAL', isStatus: true }
+      { key: 'portal_id', label: 'Portal ID', isLink: true },
+      { key: 'portal_name', label: 'Portal Name', isLink: true },
+      { key: 'auth_method', label: 'Auth Method', className: 'hidden sm:table-cell' },
+      { key: 'status', label: 'Security Approval', isStatus: true }
     ],
     rows: [
       { id: '1', portal_id: 'PRT-01', sub_id: 'PRT-01', portal_name: 'Azure Management Portal', auth_method: 'SAML 2.0 + MFA', status: 'Approved' },
@@ -762,10 +915,10 @@ export const tableViews: Record<Exclude<ActiveView, 'it_home' | 'launcher'>, Tab
     docType: 'Compliance Report',
     description: 'Internal and external regulatory audit evidence reports.',
     columns: [
-      { key: 'report_id', label: 'REPORT ID', isLink: true },
-      { key: 'report_name', label: 'REPORT NAME', isLink: true },
-      { key: 'category', label: 'CATEGORY', className: 'hidden sm:table-cell' },
-      { key: 'status', label: 'STATUS', isStatus: true }
+      { key: 'report_id', label: 'Report ID', isLink: true },
+      { key: 'report_name', label: 'Report Name', isLink: true },
+      { key: 'category', label: 'Category', className: 'hidden sm:table-cell' },
+      { key: 'status', label: 'Status', isStatus: true }
     ],
     rows: [
       { id: '1', report_id: 'CMP-2026-Q4', sub_id: 'CMP-2026-Q4', report_name: 'Quarterly Endpoint Compliance', category: 'ISO 27001 / Endpoint', status: 'Healthy' },
@@ -777,9 +930,9 @@ export const tableViews: Record<Exclude<ActiveView, 'it_home' | 'launcher'>, Tab
     docType: 'Security Finding',
     description: 'Vulnerability assessment and Intune security baseline alignment logs.',
     columns: [
-      { key: 'audit_id', label: 'AUDIT ID', isLink: true },
-      { key: 'target_system', label: 'TARGET SYSTEM', isLink: true },
-      { key: 'status', label: 'AUDIT RESULT', isStatus: true }
+      { key: 'audit_id', label: 'Audit ID', isLink: true },
+      { key: 'target_system', label: 'Target System', isLink: true },
+      { key: 'status', label: 'Audit Result', isStatus: true }
     ],
     rows: [
       { id: '1', audit_id: 'AUD-SEC-01', sub_id: 'AUD-SEC-01', target_system: 'Endpoint Intune Security Baseline', status: 'Verified' },
@@ -791,10 +944,10 @@ export const tableViews: Record<Exclude<ActiveView, 'it_home' | 'launcher'>, Tab
     docType: 'Security Incident',
     description: 'Security operations center (SOC) triage, threat alerts, and incident tracking.',
     columns: [
-      { key: 'incident_id', label: 'INCIDENT ID', isLink: true },
-      { key: 'incident_title', label: 'INCIDENT TITLE', isLink: true },
-      { key: 'impact_area', label: 'IMPACT AREA', className: 'hidden sm:table-cell' },
-      { key: 'status', label: 'SEVERITY', isStatus: true }
+      { key: 'incident_id', label: 'Incident ID', isLink: true },
+      { key: 'incident_title', label: 'Incident Title', isLink: true },
+      { key: 'impact_area', label: 'Impact Area', className: 'hidden sm:table-cell' },
+      { key: 'status', label: 'Severity', isStatus: true }
     ],
     rows: [
       { id: '1', incident_id: 'INC-2026-401', sub_id: 'INC-2026-401', incident_title: 'Conditional Access Policy Bypass Attempt', impact_area: 'Identity Protection', status: 'Critical' },
@@ -806,10 +959,10 @@ export const tableViews: Record<Exclude<ActiveView, 'it_home' | 'launcher'>, Tab
     docType: 'Policy Document',
     description: 'Organizational IT security standards, compliance governance, and operating procedures.',
     columns: [
-      { key: 'doc_id', label: 'DOCUMENT ID', isLink: true },
-      { key: 'document_title', label: 'DOCUMENT TITLE', isLink: true },
-      { key: 'domain', label: 'DOMAIN', className: 'hidden sm:table-cell' },
-      { key: 'status', label: 'GOVERNANCE STATE', isStatus: true }
+      { key: 'doc_id', label: 'Document ID', isLink: true },
+      { key: 'document_title', label: 'Document Title', isLink: true },
+      { key: 'domain', label: 'Domain', className: 'hidden sm:table-cell' },
+      { key: 'status', label: 'Governance State', isStatus: true }
     ],
     rows: [
       { id: '1', doc_id: 'POL-2026-01', sub_id: 'POL-2026-01', document_title: 'Acceptable Use Policy v4.2', domain: 'IT Governance', status: 'Active' },
@@ -823,9 +976,9 @@ export const tableViews: Record<Exclude<ActiveView, 'it_home' | 'launcher'>, Tab
     docType: 'SOC Alert',
     description: 'Real-time threat monitoring and conditional access anomalies.',
     columns: [
-      { key: 'alert_id', label: 'ALERT ID', isLink: true },
-      { key: 'threat_name', label: 'THREAT DESCRIPTION', isLink: true },
-      { key: 'severity', label: 'SEVERITY', isStatus: true }
+      { key: 'alert_id', label: 'Alert ID', isLink: true },
+      { key: 'threat_name', label: 'Threat Description', isLink: true },
+      { key: 'severity', label: 'Severity', isStatus: true }
     ],
     rows: [
       { id: '1', alert_id: 'ALT-2026-101', sub_id: 'ALT-2026-101', threat_name: 'Impossible Travel Login Detected', severity: 'Critical' },
@@ -837,9 +990,9 @@ export const tableViews: Record<Exclude<ActiveView, 'it_home' | 'launcher'>, Tab
     docType: 'Threat Telemetry',
     description: 'Perimeter firewall and Endpoint Protection (EDR) telemetry.',
     columns: [
-      { key: 'log_id', label: 'LOG ID', isLink: true },
-      { key: 'source_ip', label: 'SOURCE IP', isLink: true },
-      { key: 'action_taken', label: 'ACTION TAKEN', isStatus: true }
+      { key: 'log_id', label: 'Log ID', isLink: true },
+      { key: 'source_ip', label: 'Source IP', isLink: true },
+      { key: 'action_taken', label: 'Action Taken', isStatus: true }
     ],
     rows: [
       { id: '1', log_id: 'TRT-8012', sub_id: 'TRT-8012', source_ip: '198.51.100.42', action_taken: 'Active' },
@@ -852,8 +1005,8 @@ export const tableViews: Record<Exclude<ActiveView, 'it_home' | 'launcher'>, Tab
     description: 'Automated patch assessment and zero-day exposure tracking.',
     columns: [
       { key: 'cve_id', label: 'CVE ID', isLink: true },
-      { key: 'affected_system', label: 'AFFECTED SYSTEM', isLink: true },
-      { key: 'status', label: 'PATCH STATUS', isStatus: true }
+      { key: 'affected_system', label: 'Affected System', isLink: true },
+      { key: 'status', label: 'Patch Status', isStatus: true }
     ],
     rows: [
       { id: '1', cve_id: 'CVE-2026-3011', sub_id: 'CVE-2026-3011', affected_system: 'Linux Core Gateway 01', status: 'Action Required' },
@@ -865,9 +1018,9 @@ export const tableViews: Record<Exclude<ActiveView, 'it_home' | 'launcher'>, Tab
     docType: 'Access Review Case',
     description: 'Quarterly privilege access audits and admin entitlement verification.',
     columns: [
-      { key: 'review_id', label: 'REVIEW ID', isLink: true },
-      { key: 'scope', label: 'REVIEW SCOPE', isLink: true },
-      { key: 'status', label: 'AUDIT STATUS', isStatus: true }
+      { key: 'review_id', label: 'Review ID', isLink: true },
+      { key: 'scope', label: 'Review Scope', isLink: true },
+      { key: 'status', label: 'Audit Status', isStatus: true }
     ],
     rows: [
       { id: '1', review_id: 'ACR-2026-Q4', sub_id: 'ACR-2026-Q4', scope: 'Global Admin Entra ID Scope', status: 'In Progress' },
@@ -881,10 +1034,10 @@ export const tableViews: Record<Exclude<ActiveView, 'it_home' | 'launcher'>, Tab
     docType: 'Helpdesk Ticket',
     description: 'Service desk incident queue and employee support tickets.',
     columns: [
-      { key: 'ticket_id', label: 'TICKET ID', isLink: true },
-      { key: 'subject', label: 'SUBJECT', isLink: true },
-      { key: 'requester', label: 'REQUESTER', className: 'hidden sm:table-cell' },
-      { key: 'priority', label: 'PRIORITY', isStatus: true }
+      { key: 'ticket_id', label: 'Ticket ID', isLink: true },
+      { key: 'subject', label: 'Subject', isLink: true },
+      { key: 'requester', label: 'Requester', className: 'hidden sm:table-cell' },
+      { key: 'priority', label: 'Priority', isStatus: true }
     ],
     rows: [
       { id: '1', ticket_id: 'INC-2026-091', sub_id: 'INC-2026-091', subject: 'Trackpad unresponsive after Windows Update', requester: 'Vikram Sethi', priority: 'High Risk' },
@@ -897,9 +1050,9 @@ export const tableViews: Record<Exclude<ActiveView, 'it_home' | 'launcher'>, Tab
     docType: 'Assigned Ticket',
     description: 'Personal active incident queue for logged in agent.',
     columns: [
-      { key: 'ticket_id', label: 'TICKET ID', isLink: true },
-      { key: 'subject', label: 'SUBJECT', isLink: true },
-      { key: 'status', label: 'STATUS', isStatus: true }
+      { key: 'ticket_id', label: 'Ticket ID', isLink: true },
+      { key: 'subject', label: 'Subject', isLink: true },
+      { key: 'status', label: 'Status', isStatus: true }
     ],
     rows: [
       { id: '1', ticket_id: 'INC-2026-088', sub_id: 'INC-2026-088', subject: 'MacBook M3 USB-C display port flickering', status: 'In Progress' },
@@ -911,9 +1064,9 @@ export const tableViews: Record<Exclude<ActiveView, 'it_home' | 'launcher'>, Tab
     docType: 'SLA Exception',
     description: 'Tickets exceeding target resolution timeframes.',
     columns: [
-      { key: 'ticket_id', label: 'TICKET ID', isLink: true },
-      { key: 'subject', label: 'SUBJECT', isLink: true },
-      { key: 'status', label: 'SLA STATE', isStatus: true }
+      { key: 'ticket_id', label: 'Ticket ID', isLink: true },
+      { key: 'subject', label: 'Subject', isLink: true },
+      { key: 'status', label: 'SLA State', isStatus: true }
     ],
     rows: [
       { id: '1', ticket_id: 'INC-2026-012', sub_id: 'INC-2026-012', subject: 'Datacenter PDU power supply alert', status: 'Overdue' }
@@ -924,9 +1077,9 @@ export const tableViews: Record<Exclude<ActiveView, 'it_home' | 'launcher'>, Tab
     docType: 'KB Document',
     description: 'IT helpdesk self-service support documentation.',
     columns: [
-      { key: 'article_id', label: 'ARTICLE ID', isLink: true },
-      { key: 'title', label: 'ARTICLE TITLE', isLink: true },
-      { key: 'status', label: 'STATUS', isStatus: true }
+      { key: 'article_id', label: 'Article ID', isLink: true },
+      { key: 'title', label: 'Article Title', isLink: true },
+      { key: 'status', label: 'Status', isStatus: true }
     ],
     rows: [
       { id: '1', article_id: 'KB-1001', sub_id: 'KB-1001', title: 'How to enroll mobile devices in Intune MDM', status: 'Verified' },
@@ -940,9 +1093,9 @@ export const tableViews: Record<Exclude<ActiveView, 'it_home' | 'launcher'>, Tab
     docType: 'Marketing Campaign',
     description: 'Enterprise brand campaigns and digital launch tracking.',
     columns: [
-      { key: 'camp_id', label: 'CAMPAIGN ID', isLink: true },
-      { key: 'title', label: 'CAMPAIGN NAME', isLink: true },
-      { key: 'status', label: 'STATUS', isStatus: true }
+      { key: 'camp_id', label: 'Campaign ID', isLink: true },
+      { key: 'title', label: 'Campaign Name', isLink: true },
+      { key: 'status', label: 'Status', isStatus: true }
     ],
     rows: [
       { id: '1', camp_id: 'CMP-2026-01', sub_id: 'CMP-2026-01', title: 'Q4 Enterprise Cloud Product Launch', status: 'Active' },
@@ -954,9 +1107,9 @@ export const tableViews: Record<Exclude<ActiveView, 'it_home' | 'launcher'>, Tab
     docType: 'SEO Report',
     description: 'Organic search performance and site health diagnostics.',
     columns: [
-      { key: 'audit_id', label: 'AUDIT ID', isLink: true },
-      { key: 'domain', label: 'DOMAIN SCOPE', isLink: true },
-      { key: 'status', label: 'HEALTH SCORE', isStatus: true }
+      { key: 'audit_id', label: 'Audit ID', isLink: true },
+      { key: 'domain', label: 'Domain Scope', isLink: true },
+      { key: 'status', label: 'Health Score', isStatus: true }
     ],
     rows: [
       { id: '1', audit_id: 'SEO-2026-Q4', sub_id: 'SEO-2026-Q4', domain: 'proficientnow.com', status: 'Verified' }
@@ -967,9 +1120,9 @@ export const tableViews: Record<Exclude<ActiveView, 'it_home' | 'launcher'>, Tab
     docType: 'Social Channel',
     description: 'Corporate LinkedIn and YouTube communication portals.',
     columns: [
-      { key: 'channel_id', label: 'CHANNEL ID', isLink: true },
-      { key: 'platform', label: 'PLATFORM', isLink: true },
-      { key: 'status', label: 'STATUS', isStatus: true }
+      { key: 'channel_id', label: 'Channel ID', isLink: true },
+      { key: 'platform', label: 'Platform', isLink: true },
+      { key: 'status', label: 'Status', isStatus: true }
     ],
     rows: [
       { id: '1', channel_id: 'SOC-01', sub_id: 'SOC-01', platform: 'LinkedIn Corporate Page', status: 'Active' }
@@ -980,9 +1133,9 @@ export const tableViews: Record<Exclude<ActiveView, 'it_home' | 'launcher'>, Tab
     docType: 'Ad Spend Record',
     description: 'Monthly paid search and social campaign allocation.',
     columns: [
-      { key: 'spend_id', label: 'RECORD ID', isLink: true },
-      { key: 'network', label: 'AD NETWORK', isLink: true },
-      { key: 'status', label: 'BUDGET STATE', isStatus: true }
+      { key: 'spend_id', label: 'Record ID', isLink: true },
+      { key: 'network', label: 'Ad Network', isLink: true },
+      { key: 'status', label: 'Budget State', isStatus: true }
     ],
     rows: [
       { id: '1', spend_id: 'SPD-2026-10', sub_id: 'SPD-2026-10', network: 'Google Search Ads', status: 'Verified' }
@@ -995,9 +1148,9 @@ export const tableViews: Record<Exclude<ActiveView, 'it_home' | 'launcher'>, Tab
     docType: 'Wiki Article',
     description: 'Internal documentation and engineering specifications.',
     columns: [
-      { key: 'doc_id', label: 'DOC ID', isLink: true },
-      { key: 'title', label: 'ARTICLE TITLE', isLink: true },
-      { key: 'status', label: 'STATUS', isStatus: true }
+      { key: 'doc_id', label: 'Doc ID', isLink: true },
+      { key: 'title', label: 'Article Title', isLink: true },
+      { key: 'status', label: 'Status', isStatus: true }
     ],
     rows: [
       { id: '1', doc_id: 'WKI-2026-01', sub_id: 'WKI-2026-01', title: 'Enterprise CMDB Architecture Overview', status: 'Verified' },
@@ -1010,8 +1163,8 @@ export const tableViews: Record<Exclude<ActiveView, 'it_home' | 'launcher'>, Tab
     description: 'Formal operational guidelines and compliance runbooks.',
     columns: [
       { key: 'sop_id', label: 'SOP ID', isLink: true },
-      { key: 'title', label: 'PROCEDURE TITLE', isLink: true },
-      { key: 'status', label: 'APPROVAL STATUS', isStatus: true }
+      { key: 'title', label: 'Procedure Title', isLink: true },
+      { key: 'status', label: 'Approval Status', isStatus: true }
     ],
     rows: [
       { id: '1', sop_id: 'SOP-2026-10', sub_id: 'SOP-2026-10', title: 'Offboarding Employee Software Reclamation', status: 'Verified' }
@@ -1022,9 +1175,9 @@ export const tableViews: Record<Exclude<ActiveView, 'it_home' | 'launcher'>, Tab
     docType: 'System Manual',
     description: 'Infrastructure and network hardware installation guides.',
     columns: [
-      { key: 'manual_id', label: 'MANUAL ID', isLink: true },
-      { key: 'title', label: 'MANUAL TITLE', isLink: true },
-      { key: 'status', label: 'STATUS', isStatus: true }
+      { key: 'manual_id', label: 'Manual ID', isLink: true },
+      { key: 'title', label: 'Manual Title', isLink: true },
+      { key: 'status', label: 'Status', isStatus: true }
     ],
     rows: [
       { id: '1', manual_id: 'MNL-2026-04', sub_id: 'MNL-2026-04', title: 'Cisco Meraki MX85 Deployment Manual', status: 'Verified' }
@@ -1035,9 +1188,9 @@ export const tableViews: Record<Exclude<ActiveView, 'it_home' | 'launcher'>, Tab
     docType: 'Release Log',
     description: 'Version history and platform changelogs.',
     columns: [
-      { key: 'release_id', label: 'RELEASE ID', isLink: true },
-      { key: 'title', label: 'RELEASE TITLE', isLink: true },
-      { key: 'status', label: 'DEPLOYMENT STATE', isStatus: true }
+      { key: 'release_id', label: 'Release ID', isLink: true },
+      { key: 'title', label: 'Release Title', isLink: true },
+      { key: 'status', label: 'Deployment State', isStatus: true }
     ],
     rows: [
       { id: '1', release_id: 'REL-2026-v15.2', sub_id: 'REL-2026-v15.2', title: 'Next Experience Tabbed Form Layout Upgrade', status: 'Verified' }
@@ -1045,69 +1198,36 @@ export const tableViews: Record<Exclude<ActiveView, 'it_home' | 'launcher'>, Tab
   }
 };
 
-export function getStatusBadgeStyle(statusValue: string | undefined): string {
-  if (!statusValue) return 'bg-[#f3f4f6] text-[#374151]';
-  const val = String(statusValue).trim().toLowerCase();
-
-  // Green (#dcfce7 bg, #166534 text)
-  if (
-    val.includes('completed') ||
-    val.includes('verified') ||
-    val.includes('active') ||
-    val.includes('compliant') ||
-    val.includes('approved') ||
-    val.includes('passed') ||
-    val.includes('healthy') ||
-    val.includes('paid')
-  ) {
-    return 'bg-[#dcfce7] text-[#166534]';
+// Apply expanded dataset overrides for IT tables
+Object.keys(expandedItTables).forEach((key) => {
+  if (tableViews[key as keyof typeof tableViews]) {
+    tableViews[key as keyof typeof tableViews] = {
+      ...tableViews[key as keyof typeof tableViews],
+      ...expandedItTables[key]
+    } as TableDefinition;
   }
+});
 
-  // Blue (#dbeafe bg, #1e40af text)
-  if (
-    val.includes('in stock') ||
-    val.includes('deployed') ||
-    val.includes('in progress') ||
-    val.includes('scheduled') ||
-    val.includes('upcoming')
-  ) {
-    return 'bg-[#dbeafe] text-[#1e40af]';
+export function StatusBadge({ value }: { value: string | undefined }) {
+  if (!value) {
+    return <StatusPill label="—" tone="neutral" />;
   }
-
-  // Yellow / Orange (#fef3c7 bg, #92400e text)
-  if (
-    val.includes('in repair') ||
-    val.includes('pending') ||
-    val.includes('expiring') ||
-    val.includes('review') ||
-    val.includes('quote') ||
-    val.includes('due today') ||
-    val.includes('in negotiation')
-  ) {
-    return 'bg-[#fef3c7] text-[#92400e]';
-  }
-
-  // Red (#fee2e2 bg, #991b1b text)
-  if (
-    val.includes('retired') ||
-    val.includes('overdue') ||
-    val.includes('expired') ||
-    val.includes('action') ||
-    val.includes('high risk') ||
-    val.includes('critical') ||
-    val.includes('overallocated') ||
-    val.includes('reclaim pending')
-  ) {
-    return 'bg-[#fee2e2] text-[#991b1b]';
-  }
-
-  return 'bg-[#f3f4f6] text-[#374151]';
+  return <StatusPill label={String(value)} tone={toneFor(String(value))} />;
 }
 
-function UniversalWorkspaceTable({ definition }: { definition: TableDefinition }) {
+function UniversalWorkspaceTable({
+  definition,
+  onRowClick
+}: {
+  definition: TableDefinition;
+  onRowClick?: (row: TableRowData) => void;
+}) {
   const { columns, rows, summaryCard } = definition;
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+
+  // Show a MAXIMUM of 6 columns by default per design plan
+  const visibleColumns = useMemo(() => columns.slice(0, 6), [columns]);
 
   const filteredRows = useMemo(() => {
     if (!searchQuery.trim()) return rows;
@@ -1139,87 +1259,36 @@ function UniversalWorkspaceTable({ definition }: { definition: TableDefinition }
 
   return (
     <div className="space-y-4">
-      {/* Optional Summary Metric Card */}
-      {summaryCard && (
-        <div
-          className={`rounded-xl border p-4 shadow-xs flex items-center justify-between ${
-            summaryCard.tone === 'red'
-              ? 'border-red-200 bg-red-50/60'
-              : summaryCard.tone === 'amber'
-              ? 'border-amber-200 bg-amber-50/60'
-              : summaryCard.tone === 'blue'
-              ? 'border-blue-200 bg-blue-50/60'
-              : 'border-emerald-200 bg-emerald-50/60'
-          }`}
-        >
-          <div>
-            <div
-              className={`text-[10px] font-bold uppercase tracking-wider ${
-                summaryCard.tone === 'red'
-                  ? 'text-red-700'
-                  : summaryCard.tone === 'amber'
-                  ? 'text-amber-700'
-                  : summaryCard.tone === 'blue'
-                  ? 'text-[#1e40af]'
-                  : 'text-emerald-700'
-              }`}
-            >
-              {summaryCard.title}
-            </div>
-            <div
-              className={`mt-1 text-3xl font-black ${
-                summaryCard.tone === 'red'
-                  ? 'text-red-800'
-                  : summaryCard.tone === 'amber'
-                  ? 'text-amber-800'
-                  : summaryCard.tone === 'blue'
-                  ? 'text-[#1e293b]'
-                  : 'text-emerald-800'
-              }`}
-            >
-              {summaryCard.value}
-            </div>
-            <div
-              className={`mt-0.5 text-xs font-medium ${
-                summaryCard.tone === 'red'
-                  ? 'text-red-600'
-                  : summaryCard.tone === 'amber'
-                  ? 'text-amber-700'
-                  : summaryCard.tone === 'blue'
-                  ? 'text-[#64748b]'
-                  : 'text-emerald-700'
-              }`}
-            >
-              {summaryCard.subtitle}
-            </div>
-          </div>
-        </div>
-      )}
+      {/* Optional Summary Metric Strip */}
+      {summaryCard && <TableSummaryStrip card={summaryCard} />}
 
       {/* Table Container */}
-      <div className="table-container border border-[#e2e8f0] rounded-lg overflow-hidden mb-8 shadow-xs bg-white">
-        {/* Filter Bar */}
-        <div className="px-5 py-4 border-b border-[#e2e8f0] bg-white flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <input
-              type="text"
-              placeholder="Filter records..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="h-9 w-64 px-3 py-2 text-xs border border-[#e2e8f0] rounded-md focus:border-[#1e40af] focus:outline-hidden focus:ring-1 focus:ring-[#1e40af] placeholder:text-slate-400"
-            />
+      <div className="border border-[#E5E7EB] rounded-[10px] overflow-hidden bg-white">
+        {/* Single-line Filter Bar */}
+        <div className="px-4 py-3 border-b border-[#E5E7EB] bg-white flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <div className="relative">
+              <Search className="w-4 h-4 text-[#475569] absolute left-3 top-2.5" />
+              <input
+                type="text"
+                placeholder="Filter records..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="h-[36px] pl-9 pr-3 text-[14px] text-[#0F172A] placeholder-[#475569] bg-white border border-[#E5E7EB] rounded-[6px] w-72 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8]/40"
+              />
+            </div>
             {searchQuery && (
               <button
                 type="button"
                 onClick={() => setSearchQuery('')}
-                className="text-xs font-semibold text-[#1e40af] hover:underline cursor-pointer"
+                className="text-[14px] font-medium text-[#1D4ED8] hover:underline cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8]/40"
               >
                 Clear
               </button>
             )}
           </div>
-          <div className="text-xs font-medium text-[#64748b]">
-            Showing <span className="font-bold text-[#1e293b]">{filteredRows.length}</span> of {rows.length} rows
+          <div className="text-[14px] text-[#475569]">
+            Showing 1–{filteredRows.length} of {rows.length}
           </div>
         </div>
 
@@ -1227,115 +1296,92 @@ function UniversalWorkspaceTable({ definition }: { definition: TableDefinition }
         <div className="overflow-x-auto">
           <table className="w-full border-collapse">
             <thead>
-              <tr className="table-header bg-[#f8fafc] border-b border-[#e2e8f0] text-[11px] font-bold uppercase tracking-wider text-[#64748b]">
-                <th className="table-cell-number w-[30px] min-w-[30px] max-w-[30px] px-3 py-3 text-center bg-[#f8fafc]">#</th>
-                <th className="table-cell-checkbox w-[30px] min-w-[30px] max-w-[30px] px-3 py-3 text-center bg-[#f8fafc]">
+              <tr className="h-[40px] bg-[#F6F7F9] border-b border-[#E5E7EB] text-[12px] font-semibold text-[#475569]">
+                <th className="w-[36px] px-3 text-center text-[#475569] font-normal">#</th>
+                <th className="w-[36px] px-3 text-center">
                   <input
                     type="checkbox"
                     checked={allSelected}
                     onChange={toggleSelectAll}
-                    className="h-4 w-4 rounded-xs border-slate-300 text-[#1e40af] focus:ring-[#1e40af] cursor-pointer"
+                    aria-label="Select all rows"
+                    className="h-4 w-4 rounded-[6px] border-[#E5E7EB] text-[#1D4ED8] focus:ring-[#1D4ED8] cursor-pointer"
                   />
                 </th>
-                {columns.map((col) => (
-                  <th key={col.key} className={`px-4 py-3 text-left whitespace-nowrap ${col.className ?? ''}`}>
-                    {col.label}
+                {visibleColumns.map((col) => (
+                  <th key={col.key} className={`px-4 text-left whitespace-nowrap ${col.className ?? ''}`}>
+                    {toSentenceCase(col.label)}
                   </th>
                 ))}
-                <th className="w-10 px-3 py-3 text-center text-[11px] font-bold">⋮</th>
               </tr>
             </thead>
 
-            <tbody className="divide-y divide-[#e2e8f0]">
+            <tbody className="divide-y divide-[#E5E7EB]">
               {filteredRows.length === 0 ? (
                 <tr>
-                  <td colSpan={columns.length + 3} className="px-4 py-10 text-center text-xs text-[#64748b]">
+                  <td colSpan={visibleColumns.length + 2} className="px-4 py-8 text-center text-[14px] text-[#475569]">
                     No matching records found.
                   </td>
                 </tr>
               ) : (
                 filteredRows.map((row, index) => {
                   const isSelected = selectedIds.has(row.id);
-                  const subCode =
-                    row.asset_sub ||
-                    row.sub_id ||
-                    row.code ||
-                    row.invoice_id ||
-                    row.emp_id ||
-                    row.license_id ||
-                    row.event_id ||
-                    row.record_id ||
-                    row.cve_id ||
-                    row.ticket_id ||
-                    row.camp_id ||
-                    row.doc_id ||
-                    row.exception_id;
 
                   return (
                     <tr
                       key={`${row.id}-${index}`}
-                      className={`table-row h-[48px] border-b border-[#e2e8f0] transition-colors ${
-                        isSelected ? 'active selected bg-[#dbeafe]' : 'bg-white hover:bg-white'
+                      className={`h-[48px] border-b border-[#E5E7EB] transition-colors ${
+                        isSelected ? 'bg-[#F6F7F9]' : 'bg-white hover:bg-[#F6F7F9]'
                       }`}
-                      style={{ height: '48px' }}
                     >
-                      <td className="table-cell-number w-[30px] min-w-[30px] max-w-[30px] px-3 py-3 text-center text-[12px] font-mono text-[#64748b] bg-[#f8fafc]/50">
+                      <td className="w-[36px] px-3 text-center text-[12px] text-[#475569] font-normal">
                         {index + 1}
                       </td>
 
-                      <td className="table-cell-checkbox w-[30px] min-w-[30px] max-w-[30px] px-3 py-3 text-center">
+                      <td className="w-[36px] px-3 text-center">
                         <input
                           type="checkbox"
                           checked={isSelected}
                           onChange={() => toggleSelectRow(row.id)}
-                          className="h-4 w-4 rounded-xs border-slate-300 text-[#1e40af] focus:ring-[#1e40af] cursor-pointer"
+                          aria-label={`Select row ${row.id}`}
+                          className="h-4 w-4 rounded-[6px] border-[#E5E7EB] text-[#1D4ED8] focus:ring-[#1D4ED8] cursor-pointer"
                         />
                       </td>
 
-                      {columns.map((col, colIdx) => {
+                      {visibleColumns.map((col, colIdx) => {
                         const cellValue = row[col.key] ?? '—';
                         const isFirstDataCol = colIdx === 0;
 
-                        if (isFirstDataCol || col.isLink || col.key.includes('name') || col.key.includes('title') || col.key.includes('id') || col.key.includes('employee')) {
+                        if (isFirstDataCol || col.isLink) {
                           return (
-                            <td key={col.key} className={`px-4 py-3 text-xs text-[#1e293b] ${col.className ?? ''}`}>
-                              <div className="flex flex-col">
-                                <a
-                                  href="#"
-                                  onClick={(e) => e.preventDefault()}
-                                  className="text-[#1e40af] font-medium text-xs hover:font-bold cursor-pointer transition-all"
-                                >
-                                  {cellValue}
-                                </a>
-                                {subCode && subCode !== cellValue && (
-                                  <span className="text-[11px] text-[#64748b] font-mono">{subCode}</span>
-                                )}
-                              </div>
+                            <td key={col.key} className={`px-4 text-[14px] text-[#0F172A] leading-[20px] truncate max-w-[280px] ${col.className ?? ''}`} title={String(cellValue)}>
+                              <a
+                                href="#"
+                                onClick={(e) => {
+                                  e.preventDefault();
+                                  if (onRowClick) onRowClick(row);
+                                }}
+                                className="text-[#1D4ED8] font-medium hover:underline cursor-pointer transition-colors truncate block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8]/40"
+                              >
+                                {cellValue}
+                              </a>
                             </td>
                           );
                         }
 
-                        if (col.isStatus || col.key.includes('status') || col.key.includes('severity') || col.key.includes('action')) {
-                          const badgeStyle = getStatusBadgeStyle(cellValue);
+                        if (col.isStatus || col.key.includes('status') || col.key.includes('severity') || col.key.includes('action') || col.key.includes('compliance')) {
                           return (
-                            <td key={col.key} className={`px-4 py-3 text-xs whitespace-nowrap ${col.className ?? ''}`}>
-                              <span className={`inline-block px-2.5 py-1 rounded-full text-[12px] font-semibold whitespace-nowrap ${badgeStyle}`}>
-                                {cellValue}
-                              </span>
+                            <td key={col.key} className={`px-4 text-[14px] whitespace-nowrap ${col.className ?? ''}`}>
+                              <StatusBadge value={cellValue} />
                             </td>
                           );
                         }
 
                         return (
-                          <td key={col.key} className={`px-4 py-3 text-xs text-[#1e293b] whitespace-nowrap ${col.className ?? ''}`}>
+                          <td key={col.key} className={`px-4 text-[14px] text-[#0F172A] leading-[20px] whitespace-nowrap truncate max-w-[240px] ${col.className ?? ''}`} title={String(cellValue)}>
                             {cellValue}
                           </td>
                         );
                       })}
-
-                      <td className="w-10 px-3 py-3 text-center text-xs text-[#64748b] cursor-pointer hover:text-[#1e293b]">
-                        ⋮
-                      </td>
                     </tr>
                   );
                 })
@@ -1344,14 +1390,24 @@ function UniversalWorkspaceTable({ definition }: { definition: TableDefinition }
           </table>
         </div>
 
-        {/* Footer Pagination */}
-        <div className="px-5 py-3 border-t border-[#e2e8f0] bg-white flex items-center justify-between text-xs text-[#64748b]">
-          <div>Page 1 of 1</div>
-          <div className="flex gap-2">
-            <button type="button" disabled className="px-2.5 py-1 rounded border border-slate-200 text-slate-300 cursor-not-allowed">
+        {/* Pagination Bar */}
+        <div className="px-4 py-3 border-t border-[#E5E7EB] bg-white flex items-center justify-between text-[14px] text-[#475569]">
+          <div>
+            Showing 1–{filteredRows.length} of {rows.length}
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              disabled
+              className="h-[36px] px-3 rounded-[6px] border border-[#E5E7EB] bg-[#F6F7F9] text-[#475569] text-[14px] font-medium cursor-not-allowed opacity-60"
+            >
               Previous
             </button>
-            <button type="button" disabled className="px-2.5 py-1 rounded border border-slate-200 text-slate-300 cursor-not-allowed">
+            <button
+              type="button"
+              disabled
+              className="h-[36px] px-3 rounded-[6px] border border-[#E5E7EB] bg-[#F6F7F9] text-[#475569] text-[14px] font-medium cursor-not-allowed opacity-60"
+            >
               Next
             </button>
           </div>
@@ -1361,16 +1417,336 @@ function UniversalWorkspaceTable({ definition }: { definition: TableDefinition }
   );
 }
 
+// Slash Bucket Modal with Drag & Drop Support
+function SlashBucketModal({
+  isOpen,
+  onClose,
+  allColumns,
+  currentColumns,
+  onSave
+}: {
+  isOpen: boolean;
+  onClose: () => void;
+  allColumns: ColumnConfig[];
+  currentColumns: ColumnConfig[];
+  onSave: (newCols: ColumnConfig[]) => void;
+}) {
+  const [selectedKeys, setSelected] = useState<ColumnConfig[]>(currentColumns);
+  const [availableKeys, setAvailable] = useState<ColumnConfig[]>(
+    allColumns.filter((col) => !currentColumns.some((c) => c.key === col.key))
+  );
+
+  const [activeAvailable, setActiveAvailable] = useState<string[]>([]);
+  const [activeSelected, setActiveSelected] = useState<string[]>([]);
+
+  if (!isOpen) return null;
+
+  const handleAdd = () => {
+    const toMove = availableKeys.filter((col) => activeAvailable.includes(col.key));
+    setSelected([...selectedKeys, ...toMove]);
+    setAvailable(availableKeys.filter((col) => !activeAvailable.includes(col.key)));
+    setActiveAvailable([]);
+  };
+
+  const handleRemove = () => {
+    const toMove = selectedKeys.filter((col) => activeSelected.includes(col.key));
+    setAvailable([...availableKeys, ...toMove]);
+    setSelected(selectedKeys.filter((col) => !activeSelected.includes(col.key)));
+    setActiveSelected([]);
+  };
+
+  const handleMoveUp = () => {
+    const idxs = selectedKeys
+      .map((col, i) => (activeSelected.includes(col.key) ? i : -1))
+      .filter((i) => i > 0);
+    if (idxs.length === 0) return;
+    const newCols = [...selectedKeys];
+    idxs.forEach((i) => {
+      const temp = newCols[i];
+      newCols[i] = newCols[i - 1];
+      newCols[i - 1] = temp;
+    });
+    setSelected(newCols);
+  };
+
+  const handleMoveDown = () => {
+    const idxs = selectedKeys
+      .map((col, i) => (activeSelected.includes(col.key) ? i : -1))
+      .filter((i) => i >= 0 && i < selectedKeys.length - 1)
+      .reverse();
+    if (idxs.length === 0) return;
+    const newCols = [...selectedKeys];
+    idxs.forEach((i) => {
+      const temp = newCols[i];
+      newCols[i] = newCols[i + 1];
+      newCols[i + 1] = temp;
+    });
+    setSelected(newCols);
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0F172A]/50 p-4">
+      <div className="w-full max-w-2xl rounded-[10px] bg-white shadow-lg border border-[#E5E7EB] overflow-hidden">
+        {/* Modal Header */}
+        <div className="bg-[#F6F7F9] px-6 py-4 border-b border-[#E5E7EB] flex items-center justify-between">
+          <div>
+            <h3 className="text-[18px] font-semibold text-[#0F172A]">Configure table columns</h3>
+            <p className="text-[12px] text-[#475569] mt-0.5">Select and reorder visible columns</p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close modal"
+            className="p-1 rounded-[6px] text-[#475569] hover:text-[#0F172A] hover:bg-[#E5E7EB] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8]/40 cursor-pointer"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+
+        <div className="p-6 space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-5 gap-4 items-center">
+            {/* Available List */}
+            <div className="md:col-span-2 flex flex-col h-64 border border-[#E5E7EB] rounded-[6px] overflow-hidden bg-white">
+              <div className="bg-[#F6F7F9] px-3 py-2 border-b border-[#E5E7EB] text-[12px] font-semibold text-[#0F172A] text-center">
+                Available ({availableKeys.length})
+              </div>
+              <div className="flex-1 overflow-y-auto p-2 space-y-1">
+                {availableKeys.map((col) => {
+                  const isSelected = activeAvailable.includes(col.key);
+                  return (
+                    <div
+                      key={col.key}
+                      onClick={() =>
+                        setActiveAvailable((prev) =>
+                          prev.includes(col.key) ? prev.filter((k) => k !== col.key) : [...prev, col.key]
+                        )
+                      }
+                      className={`px-3 py-2 rounded-[6px] text-[14px] font-normal cursor-pointer transition-colors flex items-center justify-between ${
+                        isSelected ? 'bg-[#EFF6FF] text-[#1D4ED8] font-medium' : 'bg-white text-[#0F172A] hover:bg-[#F6F7F9]'
+                      }`}
+                    >
+                      <span>{toSentenceCase(col.label)}</span>
+                      <GripVertical className="w-4 h-4 text-[#475569]" />
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Action Buttons */}
+            <div className="flex md:flex-col items-center justify-center gap-2">
+              <button
+                type="button"
+                onClick={handleAdd}
+                aria-label="Add column to selected"
+                className="p-2.5 rounded-[6px] border border-[#E5E7EB] bg-white hover:bg-[#F6F7F9] text-[#1D4ED8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8]/40 cursor-pointer transition-colors"
+                title="Add to Selected"
+              >
+                <ChevronRight className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={handleRemove}
+                aria-label="Remove column from selected"
+                className="p-2.5 rounded-[6px] border border-[#E5E7EB] bg-white hover:bg-[#F6F7F9] text-[#1D4ED8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8]/40 cursor-pointer transition-colors"
+                title="Remove from Selected"
+              >
+                <ChevronLeft className="w-4 h-4" />
+              </button>
+              <div className="h-px w-8 bg-[#E5E7EB] my-1 hidden md:block" />
+              <button
+                type="button"
+                onClick={handleMoveUp}
+                aria-label="Move column up"
+                className="px-3 py-1.5 rounded-[6px] border border-[#E5E7EB] bg-white hover:bg-[#F6F7F9] text-[#0F172A] text-[12px] font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8]/40 cursor-pointer transition-colors flex items-center gap-1"
+              >
+                <ChevronUp className="w-3.5 h-3.5" /> Move up
+              </button>
+              <button
+                type="button"
+                onClick={handleMoveDown}
+                aria-label="Move column down"
+                className="px-3 py-1.5 rounded-[6px] border border-[#E5E7EB] bg-white hover:bg-[#F6F7F9] text-[#0F172A] text-[12px] font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8]/40 cursor-pointer transition-colors flex items-center gap-1"
+              >
+                <ChevronDown className="w-3.5 h-3.5" /> Move down
+              </button>
+            </div>
+
+            {/* Selected List */}
+            <div className="md:col-span-2 flex flex-col h-64 border border-[#E5E7EB] rounded-[6px] overflow-hidden bg-white">
+              <div className="bg-[#F6F7F9] px-3 py-2 border-b border-[#E5E7EB] text-[12px] font-semibold text-[#0F172A] text-center">
+                Selected ({selectedKeys.length})
+              </div>
+              <div className="flex-1 overflow-y-auto p-2 space-y-1">
+                {selectedKeys.map((col) => {
+                  const isSelected = activeSelected.includes(col.key);
+                  return (
+                    <div
+                      key={col.key}
+                      onClick={() =>
+                        setActiveSelected((prev) =>
+                          prev.includes(col.key) ? prev.filter((k) => k !== col.key) : [...prev, col.key]
+                        )
+                      }
+                      className={`px-3 py-2 rounded-[6px] text-[14px] font-normal cursor-pointer transition-colors flex items-center justify-between ${
+                        isSelected ? 'bg-[#EFF6FF] text-[#1D4ED8] font-medium' : 'bg-white text-[#0F172A] hover:bg-[#F6F7F9]'
+                      }`}
+                    >
+                      <span>{toSentenceCase(col.label)}</span>
+                      <GripVertical className="w-4 h-4 text-[#475569]" />
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="bg-[#F6F7F9] px-6 py-4 border-t border-[#E5E7EB] flex items-center justify-end gap-3">
+          <button
+            type="button"
+            onClick={onClose}
+            className="h-[36px] px-4 rounded-[6px] border border-[#E5E7EB] bg-white hover:bg-[#F6F7F9] text-[#0F172A] text-[14px] font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8]/40 cursor-pointer transition-colors"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              onSave(selectedKeys);
+              onClose();
+            }}
+            className="h-[36px] px-5 rounded-[6px] bg-[#1D4ED8] hover:bg-[#1E40AF] text-white text-[14px] font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8]/40 cursor-pointer transition-colors"
+          >
+            Save columns
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// Add New Record Modal for Interactive Workspace
+function AddRecordModal({
+  isOpen,
+  onClose,
+  onAdd
+}: {
+  isOpen: boolean;
+  onClose: () => void;
+  onAdd: (newRow: TableRowData) => void;
+}) {
+  const [name, setName] = useState('');
+  const [type, setType] = useState('Laptop');
+  const [assignedTo, setAssignedTo] = useState('');
+  const [status, setStatus] = useState('In Stock');
+
+  if (!isOpen) return null;
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0F172A]/50 p-4">
+      <div className="w-full max-w-md rounded-[10px] bg-white shadow-lg border border-[#E5E7EB] overflow-hidden">
+        <div className="bg-[#F6F7F9] px-6 py-4 border-b border-[#E5E7EB] flex items-center justify-between">
+          <h3 className="text-[18px] font-semibold text-[#0F172A]">Add record</h3>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close modal"
+            className="p-1 rounded-[6px] text-[#475569] hover:text-[#0F172A] hover:bg-[#E5E7EB] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8]/40 cursor-pointer"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+        <div className="p-6 space-y-4">
+          <div className="space-y-1.5">
+            <label className="text-[12px] font-medium text-[#475569] block">Record name *</label>
+            <input
+              type="text"
+              placeholder="e.g., MacBook Pro M3 Max"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              className="w-full h-[36px] px-3 text-[14px] text-[#0F172A] bg-white border border-[#E5E7EB] rounded-[6px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8]/40"
+            />
+          </div>
+          <div className="space-y-1.5">
+            <label className="text-[12px] font-medium text-[#475569] block">Category</label>
+            <StyledSelect
+              value={type}
+              onChange={setType}
+              options={['Laptop', 'Server', 'Peripheral', 'Mobile']}
+            />
+          </div>
+          <div className="space-y-1.5">
+            <label className="text-[12px] font-medium text-[#475569] block">Assigned to</label>
+            <input
+              type="text"
+              placeholder="e.g., Syed Hashim"
+              value={assignedTo}
+              onChange={(e) => setAssignedTo(e.target.value)}
+              className="w-full h-[36px] px-3 text-[14px] text-[#0F172A] bg-white border border-[#E5E7EB] rounded-[6px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8]/40"
+            />
+          </div>
+          <div className="space-y-1.5">
+            <label className="text-[12px] font-medium text-[#475569] block">Lifecycle state</label>
+            <StyledSelect
+              value={status}
+              onChange={setStatus}
+              options={['In Stock', 'Deployed', 'In Repair', 'Retired']}
+            />
+          </div>
+        </div>
+        <div className="bg-[#F6F7F9] px-6 py-4 border-t border-[#E5E7EB] flex items-center justify-end gap-3">
+          <button
+            type="button"
+            onClick={onClose}
+            className="h-[36px] px-4 rounded-[6px] border border-[#E5E7EB] bg-white hover:bg-[#F6F7F9] text-[#0F172A] text-[14px] font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8]/40 cursor-pointer transition-colors"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              if (!name.trim()) return;
+              const newRow: TableRowData = {
+                id: `ITA-${Math.floor(1000 + Math.random() * 9000)}`,
+                sub_id: `ITA-${Math.floor(1000 + Math.random() * 9000)}`,
+                asset_name: name,
+                asset_type: type,
+                assigned_to: assignedTo || 'Unassigned',
+                compliance: 'Compliant',
+                lifecycle_state: status,
+                age: 'Just now'
+              };
+              onAdd(newRow);
+              onClose();
+            }}
+            className="h-[36px] px-5 rounded-[6px] bg-[#1D4ED8] hover:bg-[#1E40AF] text-white text-[14px] font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8]/40 cursor-pointer transition-colors"
+          >
+            Create record
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function App() {
   const [activeView, setActiveView] = useState<ActiveView>('launcher');
+  const [selectedAsset, setSelectedAsset] = useState<TableRowData>(tableViews.it_assets.rows[0]);
+  const [previousAssetView, setPreviousAssetView] = useState<ActiveView>('it_assets');
+  const [customColumnsMap, setCustomColumnsMap] = useState<Record<string, ColumnConfig[]>>({});
+  const [isSlashBucketOpen, setIsSlashBucketOpen] = useState(false);
+  const [isAddRecordOpen, setIsAddRecordOpen] = useState(false);
+  const [noticeMessage, setNoticeMessage] = useState<string | null>(null);
+  const [tableOverrides, setTableOverrides] = useState<Record<string, TableRowData[]>>({});
   const [expandedModules, setExpandedModules] = useState<Record<string, boolean>>({
-    finance: true,
-    hr: true,
+    finance: false,
+    hr: false,
     it: true,
-    security: true,
-    helpdesk: true,
-    marketing: true,
-    wiki: true
+    security: false,
+    helpdesk: false,
+    marketing: false,
+    wiki: false
   });
 
   const toggleModuleExpand = (modId: string) => {
@@ -1378,27 +1754,39 @@ export default function App() {
   };
 
   const handleModuleHeaderClick = (mod: DepartmentModule) => {
-    // If not expanded, expand it
-    if (!expandedModules[mod.id]) {
-      setExpandedModules((prev) => ({ ...prev, [mod.id]: true }));
-    }
-    // Set active view to the first item of this module
+    setExpandedModules({
+      finance: mod.id === 'finance',
+      hr: mod.id === 'hr',
+      it: mod.id === 'it',
+      security: mod.id === 'security',
+      helpdesk: mod.id === 'helpdesk',
+      marketing: mod.id === 'marketing',
+      wiki: mod.id === 'wiki'
+    });
     const firstItem = mod.sections[0]?.items[0];
     if (firstItem) {
       setActiveView(firstItem.id as ActiveView);
     }
   };
 
+  const openDepartment = (deptId: string) => {
+    const mod = departmentModules.find((m) => m.id === deptId);
+    if (mod) handleModuleHeaderClick(mod);
+  };
+
   const currentTable = useMemo(() => {
-    if (activeView === 'launcher' || activeView === 'it_home') {
-      return tableViews.it_assets;
-    }
-    return tableViews[activeView] || tableViews.it_assets;
-  }, [activeView]);
+    const base = (activeView === 'launcher' || activeView === 'it_home' || activeView === 'it_form')
+      ? tableViews.it_assets
+      : (tableViews[activeView as keyof typeof tableViews] || tableViews.it_assets);
+    
+    const rows = tableOverrides[activeView] || base.rows;
+    return { ...base, rows };
+  }, [activeView, tableOverrides]);
 
   const breadcrumb = useMemo(() => {
     if (activeView === 'launcher') return 'Launcher';
     if (activeView === 'it_home') return 'Home / IT';
+    if (activeView === 'it_form') return `Home / IT / ${selectedAsset.sub_id || 'ITA-00601'}`;
 
     const normalizedView = activeView === 'exceptions' ? 'exceptions_departed_licenses' : activeView;
 
@@ -1411,316 +1799,302 @@ export default function App() {
       }
     }
     return 'Home / IT';
-  }, [activeView]);
+  }, [activeView, selectedAsset]);
 
   return (
-    <div className="min-h-screen bg-[#f8fafc] text-[#1e293b] font-sans antialiased">
-      <div className="mx-auto flex min-h-screen max-w-[1800px]">
-        {/* Sidebar Navigation */}
-        <aside className="w-72 border-r border-[#e2e8f0] bg-white p-4 flex flex-col shrink-0 select-none">
-          <div className="mb-5 px-2 flex items-center justify-between">
-            <div>
-              <p className="text-[10px] font-bold uppercase tracking-widest text-[#64748b]">Workspace</p>
-              <h1 className="mt-0.5 text-xl font-black text-[#1e293b] tracking-tight">
-                Proficient<span className="text-[#1e40af]">Now.</span>
-              </h1>
+    <div className="min-h-screen bg-[#F6F7F9] text-[#0F172A] font-sans antialiased">
+      <div className={`mx-auto flex min-h-screen ${activeView === 'launcher' ? 'max-w-full' : 'max-w-[1920px]'}`}>
+        {/* Sidebar Navigation - Hidden on launcher landing page */}
+        {activeView !== 'launcher' && (
+          <aside className="w-[240px] border-r border-[#E5E7EB] bg-[#F6F7F9] p-3 flex flex-col shrink-0 select-none h-screen sticky top-0">
+            {/* Single Brand Button */}
+            <div className="mb-4 px-3 py-2 border-b border-[#E5E7EB]">
+              <button
+                type="button"
+                onClick={() => setActiveView('launcher')}
+                aria-label="ProficientNow home"
+                className="text-left text-[16px] font-semibold text-[#0F172A] hover:text-[#1D4ED8] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8]/40 cursor-pointer"
+              >
+                ProficientNow
+              </button>
             </div>
-            <button
-              type="button"
-              onClick={() => setActiveView('launcher')}
-              className="rounded-md border border-[#e2e8f0] px-2 py-1 text-xs font-semibold text-[#64748b] hover:bg-[#f8fafc] transition-colors cursor-pointer"
-            >
-              Launcher
-            </button>
-          </div>
 
-          <nav className="space-y-3 flex-1 overflow-y-auto pr-1">
-            {/* IT Home button */}
-            <button
-              type="button"
-              onClick={() => setActiveView('it_home')}
-              className={`sidebar-item flex w-full items-center justify-between rounded-md px-3 py-2 text-left text-xs transition-all cursor-pointer ${
-                activeView === 'it_home'
-                  ? 'active bg-[#1e40af] text-white font-semibold'
-                  : 'bg-white text-[#1e293b] hover:bg-[#f8fafc]'
-              }`}
-            >
-              <div className="flex items-center gap-2">
-                <span className="h-2 w-2 rounded-full bg-blue-400" />
-                <span>Home Dashboard</span>
-              </div>
-            </button>
+            <nav className="space-y-3 flex-1 overflow-y-auto pr-1">
+              {/* Department Modules Navigation */}
+              {departmentModules.map((mod) => {
+                const normalizedActive = activeView === 'exceptions' ? 'exceptions_departed_licenses' : activeView;
+                const isModuleActive = mod.sections.some((sec) =>
+                  sec.items.some((item) => item.id === normalizedActive)
+                );
+                const isExpanded = expandedModules[mod.id] ?? true;
 
-            {/* Department Modules Navigation */}
-            {departmentModules.map((mod) => {
-              const normalizedActive = activeView === 'exceptions' ? 'exceptions_departed_licenses' : activeView;
-              const isModuleActive = mod.sections.some((sec) =>
-                sec.items.some((item) => item.id === normalizedActive)
-              );
-              const isExpanded = expandedModules[mod.id] ?? true;
+                return (
+                  <div key={mod.id} className="space-y-1">
+                    {/* Module Header (Top-level) */}
+                    <button
+                      type="button"
+                      onClick={() => handleModuleHeaderClick(mod)}
+                      className={`w-full h-[36px] flex items-center justify-between rounded-[6px] px-3 text-left text-[14px] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8]/40 ${
+                        isModuleActive
+                          ? 'bg-white text-[#1D4ED8] font-semibold border border-[#E5E7EB]'
+                          : 'text-[#0F172A] hover:bg-white font-semibold'
+                      }`}
+                    >
+                      <span>{mod.label}</span>
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-[12px] text-[#64748B] font-normal">
+                          {mod.badgeTotal}
+                        </span>
+                        <span
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            toggleModuleExpand(mod.id);
+                          }}
+                          className="p-1 text-[#64748B]"
+                        >
+                          {isExpanded ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
+                        </span>
+                      </div>
+                    </button>
 
-              return (
-                <div key={mod.id} className="space-y-1">
-                  {/* Module Header (Top-level) */}
-                  <button
-                    type="button"
-                    onClick={() => handleModuleHeaderClick(mod)}
-                    className={`module-header w-full flex items-center justify-between rounded-md px-3 py-2 text-left text-xs transition-all cursor-pointer ${
-                      isModuleActive
-                        ? 'active bg-[#1e40af] text-white font-semibold'
-                        : 'bg-white text-[#1e293b] hover:bg-[#f8fafc]'
-                    }`}
-                  >
-                    <div className="flex items-center gap-2">
-                      <span
-                        className="h-2.5 w-2.5 rounded-full shrink-0"
-                        style={{ backgroundColor: isModuleActive ? '#ffffff' : mod.color }}
-                      />
-                      <span className="font-semibold text-xs">{mod.label}</span>
-                    </div>
-                    <div className="flex items-center gap-1.5">
-                      <span
-                        className={`sidebar-badge inline-flex items-center justify-center rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums ${
-                          isModuleActive ? 'bg-white/30 text-white' : 'bg-[#e2e8f0] text-[#64748b]'
-                        }`}
-                      >
-                        {mod.badgeTotal}
-                      </span>
-                      <span
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          toggleModuleExpand(mod.id);
-                        }}
-                        className="text-[10px] opacity-80 hover:opacity-100 p-1"
-                      >
-                        {isExpanded ? '▼' : '▶'}
-                      </span>
-                    </div>
-                  </button>
+                    {/* Module Expanded Sections & Items */}
+                    {isExpanded && (
+                      <div className="space-y-1 pl-1">
+                        {mod.sections.map((sec) => (
+                          <div key={sec.id} className="space-y-0.5">
+                            {sec.sectionHeader && (
+                              <div className="px-3 pt-3 pb-1 text-[12px] font-medium text-[#64748B]">
+                                {toSentenceCase(sec.sectionHeader)}
+                              </div>
+                            )}
 
-                  {/* Module Expanded Sections & Items */}
-                  {isExpanded && (
-                    <div className="module-content space-y-2 pl-1">
-                      {mod.sections.map((sec) => (
-                        <div key={sec.id} className="sidebar-section space-y-0.5">
-                          {sec.sectionHeader && (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                const firstSecItem = sec.items[0];
-                                if (firstSecItem) setActiveView(firstSecItem.id as ActiveView);
-                              }}
-                              className="section-header w-full flex items-center justify-between px-3 pt-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-[#64748b] hover:text-[#1e40af] transition-colors cursor-pointer text-left"
-                            >
-                              <span>{sec.sectionHeader}</span>
-                            </button>
-                          )}
+                            {sec.items.map((item) => {
+                              const isActive =
+                                activeView === item.id ||
+                                (item.id === 'exceptions_departed_licenses' && activeView === 'exceptions');
 
-                          {sec.items.map((item) => {
-                            const isActive =
-                              activeView === item.id ||
-                              (item.id === 'exceptions_departed_licenses' && activeView === 'exceptions');
-
-                            return (
-                              <button
-                                key={item.id}
-                                type="button"
-                                onClick={() => setActiveView(item.id as ActiveView)}
-                                className={`sidebar-item flex w-full items-center justify-between rounded-md px-3 py-2 text-left text-xs transition-all cursor-pointer ${
-                                  isActive
-                                    ? 'active bg-[#1e40af] text-white font-semibold'
-                                    : 'bg-white text-[#1e293b] hover:bg-[#f8fafc]'
-                                }`}
-                              >
-                                <span className="truncate pr-2 font-medium">{item.label}</span>
-                                <span
-                                  className={`sidebar-badge count-pill inline-flex items-center justify-center rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums ${
-                                    isActive ? 'bg-white/30 text-white' : 'bg-[#e2e8f0] text-[#64748b]'
+                              return (
+                                <button
+                                  key={item.id}
+                                  type="button"
+                                  onClick={() => setActiveView(item.id as ActiveView)}
+                                  className={`w-full h-[36px] flex items-center justify-between rounded-[6px] px-3 text-left text-[14px] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8]/40 ${
+                                    isActive
+                                      ? 'border-l-2 border-[#1D4ED8] text-[#1D4ED8] bg-transparent font-medium'
+                                      : 'text-[#0F172A] hover:bg-white font-normal'
                                   }`}
                                 >
-                                  {item.badge}
-                                </span>
-                              </button>
-                            );
-                          })}
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </nav>
-        </aside>
+                                  <span className="truncate pr-2">{item.label}</span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </nav>
+          </aside>
+        )}
 
         {/* Main View Area */}
-        <main className="flex-1 bg-[#f8fafc] flex flex-col min-w-0">
-          <header className="border-b border-[#e2e8f0] bg-white px-6 py-3.5 shadow-2xs select-none">
-            <div className="flex items-center justify-between gap-4">
-              <div>
-                <div className="text-[10px] font-bold uppercase tracking-widest text-[#64748b]">Navigation Path</div>
-                <div className="mt-0.5 text-sm font-bold text-[#1e293b]">{breadcrumb}</div>
+        <main className="flex-1 bg-white flex flex-col min-w-0">
+          {/* Universal Top Bar (56px) - Hidden on launcher landing page & IT dashboard */}
+          {!['launcher', 'it_home'].includes(activeView) && (
+            <header className="h-[56px] bg-white border-b border-[#E5E7EB] px-6 select-none flex items-center justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => setActiveView('launcher')}
+                  aria-label="Go to home launcher"
+                  className="text-left text-[16px] font-semibold text-[#0F172A] hover:text-[#1D4ED8] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8]/40 cursor-pointer"
+                >
+                  ProficientNow
+                </button>
+                <span className="text-[#E5E7EB]">|</span>
+                <span className="text-[12px] text-[#475569] font-medium">
+                  {breadcrumb}
+                </span>
               </div>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setActiveView('it_home')}
-                  className={`rounded-md border border-[#e2e8f0] px-3 py-1.5 text-xs font-semibold shadow-2xs transition-colors cursor-pointer ${
-                    activeView === 'it_home' ? 'bg-blue-50 text-[#1e40af] border-blue-200' : 'bg-white text-[#1e293b] hover:bg-[#f8fafc]'
-                  }`}
-                >
-                  IT Dashboard
-                </button>
-                <button
-                  type="button"
-                  className="rounded-md bg-[#1e40af] px-3 py-1.5 text-xs font-semibold text-white shadow-2xs hover:bg-blue-700 transition-colors cursor-pointer"
-                >
-                  Export Data
-                </button>
+
+              <div className="flex items-center gap-3">
+                {activeView !== 'it_form' && (
+                  <button
+                    type="button"
+                    onClick={() => setIsAddRecordOpen(true)}
+                    className="h-[36px] px-4 rounded-[6px] bg-[#1D4ED8] hover:bg-[#1E40AF] text-white text-[14px] font-medium transition-colors cursor-pointer flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8]/40"
+                  >
+                    <Plus className="w-4 h-4" />
+                    <span>Add Record</span>
+                  </button>
+                )}
+              </div>
+            </header>
+          )}
+
+          {/* Universal Context Page Header */}
+          {['launcher', 'it_home', 'it_form'].includes(activeView) ? null : (
+            /* Table Pages Header: Rendered with Column Options & Export */
+            <div className="border-b border-[#E5E7EB] bg-white px-6 py-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="min-w-0">
+                  <h1 className="text-[24px] font-semibold text-[#0F172A] tracking-tight">
+                    {currentTable.title}
+                  </h1>
+                  <p className="mt-1 text-[14px] text-[#475569] leading-snug">
+                    {currentTable.description}
+                  </p>
+                  {currentTable.docType && (
+                    <p className="mt-1 text-[12px] text-[#64748B]">
+                      DocType: {currentTable.docType}
+                    </p>
+                  )}
+                </div>
+
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setIsSlashBucketOpen(true)}
+                    className="h-[36px] px-3.5 sm:px-4 rounded-[6px] bg-white border border-[#E5E7EB] hover:bg-[#F6F7F9] text-[#0F172A] text-[14px] font-medium transition-colors cursor-pointer flex items-center gap-1.5 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8]/40"
+                  >
+                    <Settings className="w-4 h-4 text-[#475569] shrink-0" />
+                    <span className="hidden xl:inline">Column Options</span>
+                    <span className="xl:hidden inline">Columns</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const blob = new Blob([JSON.stringify(currentTable.rows, null, 2)], { type: 'application/json' });
+                      const url = URL.createObjectURL(blob);
+                      const a = document.createElement('a');
+                      a.href = url;
+                      a.download = `${activeView}_export.json`;
+                      a.click();
+                    }}
+                    className="h-[36px] px-3.5 sm:px-4 rounded-[6px] bg-white border border-[#E5E7EB] hover:bg-[#F6F7F9] text-[#0F172A] text-[14px] font-medium transition-colors cursor-pointer flex items-center gap-1.5 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8]/40"
+                  >
+                    <Download className="w-4 h-4 text-[#475569] shrink-0" />
+                    <span className="hidden xl:inline">Export CSV</span>
+                    <span className="xl:hidden inline">Export</span>
+                  </button>
+                </div>
               </div>
             </div>
-          </header>
+          )}
 
-          <section className="p-6 flex-1">
+          <section className="p-6 flex-1 bg-white">
             {activeView === 'launcher' ? (
-              <div className="flex min-h-[calc(100vh-140px)] items-center justify-center bg-white rounded-xl border border-[#e2e8f0] p-8 shadow-xs">
-                <div className="w-full max-w-4xl">
-                  <div className="mb-10 flex items-center justify-center gap-2 text-[#1e293b]">
-                    <div className="text-3xl font-extrabold tracking-tight">Proficient</div>
-                    <div className="font-serif text-3xl italic font-semibold text-[#1e40af]">Now.</div>
-                  </div>
-
-                  <div className="grid grid-cols-3 gap-x-12 gap-y-10 justify-items-center">
-                    {[
-                      { id: 'fin_invoices', label: 'Finance', tone: 'slate', accent: 'F' },
-                      { id: 'help_open_tickets', label: 'Helpdesk', tone: 'navy', accent: 'N' },
-                      { id: 'wiki_articles', label: 'Insights', tone: 'sky', accent: 'I' },
-                      { id: 'it_assets', label: 'IT', tone: 'blue', accent: 'I', highlight: 'Live' },
-                      { id: 'mkt_campaigns', label: 'Marketing', tone: 'indigo', accent: 'M' },
-                      { id: 'hr_employees', label: 'ProficientNow', tone: 'teal', accent: 'P' },
-                      { id: 'hr_leave_approvals', label: 'Operations', tone: 'rose', accent: 'O' },
-                      { id: 'sec_alerts', label: 'Security', tone: 'emerald', accent: 'S' },
-                      { id: 'policy_documents', label: 'Admin', tone: 'amber', accent: 'A' }
-                    ].map((tile) => (
-                      <button
-                        key={tile.id}
-                        type="button"
-                        onClick={() => setActiveView(tile.id as ActiveView)}
-                        className="group relative flex flex-col items-center transition-transform hover:-translate-y-1 cursor-pointer"
-                      >
-                        <div
-                          className={`relative flex h-16 w-16 items-center justify-center rounded-2xl text-2xl font-bold text-white shadow-sm transition-all ${
-                            tile.tone === 'slate'
-                              ? 'bg-slate-500'
-                              : tile.tone === 'navy'
-                              ? 'bg-slate-900 text-blue-200'
-                              : tile.tone === 'sky'
-                              ? 'bg-sky-600'
-                              : tile.tone === 'blue'
-                              ? 'bg-[#1e40af] ring-2 ring-blue-500/30'
-                              : tile.tone === 'indigo'
-                              ? 'bg-indigo-600'
-                              : tile.tone === 'teal'
-                              ? 'bg-teal-600'
-                              : tile.tone === 'rose'
-                              ? 'bg-rose-500'
-                              : tile.tone === 'emerald'
-                              ? 'bg-emerald-600'
-                              : 'bg-amber-500'
-                          }`}
-                        >
-                          <span className="border-y-2 border-white px-1 leading-none">{tile.accent}</span>
-                          {tile.highlight && (
-                            <span className="absolute -right-2 -top-2 rounded-full bg-emerald-500 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-white shadow-xs">
-                              {tile.highlight}
-                            </span>
-                          )}
-                        </div>
-                        <span className="mt-2.5 text-xs font-semibold tracking-tight text-[#1e293b] group-hover:text-[#1e40af]">
-                          {tile.label}
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              </div>
+              <LandingPage
+                onOpenDepartment={openDepartment}
+                onOpenView={(view) => setActiveView(view as ActiveView)}
+              />
             ) : activeView === 'it_home' ? (
-              <div className="space-y-6 max-w-6xl">
-                <div className="rounded-2xl border border-[#e2e8f0] bg-white p-6 shadow-xs">
-                  <p className="text-[10px] font-bold uppercase tracking-widest text-[#64748b]">Overview</p>
-                  <h2 className="mt-2 text-2xl font-bold text-[#1e293b]">Good morning, Administrator</h2>
-                  <p className="mt-1 text-xs text-[#64748b]">Your enterprise workspace and operational summary is ready to review.</p>
-                </div>
-
-                <div className="grid gap-4 md:grid-cols-4">
-                  {[
-                    { label: 'Total IT Assets', value: '118', view: 'it_assets' as const, tone: 'blue' },
-                    { label: 'Active Users', value: '542', view: 'entra_users' as const, tone: 'emerald' },
-                    { label: 'Purchase Invoices', value: '84', view: 'fin_invoices' as const, tone: 'sky' },
-                    { label: 'Action Items', value: '2', view: 'exceptions_departed_licenses' as const, tone: 'amber' }
-                  ].map((card) => (
-                    <button
-                      key={card.label}
-                      type="button"
-                      onClick={() => setActiveView(card.view)}
-                      className="rounded-xl border border-[#e2e8f0] bg-white p-4 shadow-xs text-left hover:border-blue-300 transition-colors cursor-pointer group"
-                    >
-                      <div className={`inline-flex rounded-full px-2 py-0.5 text-[11px] font-semibold ${
-                        card.tone === 'blue'
-                          ? 'bg-blue-100 text-[#1e40af]'
-                          : card.tone === 'emerald'
-                          ? 'bg-emerald-100 text-[#166534]'
-                          : card.tone === 'sky'
-                          ? 'bg-sky-100 text-sky-700'
-                          : 'bg-amber-100 text-[#92400e]'
-                      }`}>
-                        {card.label}
-                      </div>
-                      <div className="mt-3 text-2xl font-extrabold text-[#1e293b] group-hover:text-[#1e40af] transition-colors">{card.value}</div>
-                      <div className="mt-1 text-[11px] text-[#64748b] font-medium">Click to view details →</div>
-                    </button>
-                  ))}
-                </div>
-              </div>
+              <ItDashboard onNavigate={(view) => setActiveView(view as ActiveView)} />
+            ) : activeView === 'it_form' ? (
+              <DynamicWorkspace
+                record={selectedAsset}
+                activeView={previousAssetView}
+                onBack={() => setActiveView(previousAssetView)}
+                onSaveRecord={(updatedRow) => {
+                  setTableOverrides((prev) => {
+                    const currentRows = prev[previousAssetView] || (tableViews[previousAssetView as keyof typeof tableViews]?.rows || currentTable.rows);
+                    const updated = currentRows.map((r) => (r.id === updatedRow.id || r.sub_id === updatedRow.sub_id ? updatedRow : r));
+                    return { ...prev, [previousAssetView]: updated };
+                  });
+                }}
+              />
             ) : (
               <div className="space-y-4">
-                <div className="rounded-xl border border-[#e2e8f0] bg-white p-5 shadow-xs">
-                  <div className="mb-4 flex items-center justify-between gap-4">
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <h3 className="text-xl font-black text-[#1e293b]">{currentTable.title}</h3>
-                        {currentTable.docType && (
-                          <span className="rounded-full bg-blue-50 px-2.5 py-0.5 text-[11px] font-bold text-[#1e40af] border border-blue-200">
-                            DocType: {currentTable.docType}
-                          </span>
-                        )}
-                        <span className="text-xs font-semibold text-[#64748b]">· {currentTable.rows.length} rows</span>
-                      </div>
-                      <p className="mt-0.5 text-xs text-[#64748b]">{currentTable.description}</p>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        className="rounded-md border border-[#e2e8f0] bg-white px-3 py-1.5 text-xs font-semibold text-[#1e293b] hover:bg-[#f8fafc] transition-colors cursor-pointer"
-                      >
-                        Column Options
-                      </button>
-                      <button
-                        type="button"
-                        className="rounded-md bg-[#1e40af] px-3 py-1.5 text-xs font-semibold text-white shadow-xs hover:bg-blue-700 transition-colors cursor-pointer"
-                      >
-                        + Add Record
-                      </button>
-                    </div>
-                  </div>
+                <UniversalWorkspaceTable
+                  definition={{
+                    ...currentTable,
+                    columns: customColumnsMap[activeView] || currentTable.columns
+                  }}
+                  onRowClick={(row) => {
+                    const isItDepartmentView = [
+                      'it_assets',
+                      'asset_events',
+                      'warranty_expiring',
+                      'physical_audit_due',
+                      'software_licenses',
+                      'license_compliance',
+                      'saas_renewal_watch',
+                      'license_expiry_calendar',
+                      'cost_analysis',
+                      'entra_users',
+                      'entra_groups',
+                      'directory_roles',
+                      'license_skus',
+                      'portal_access',
+                      'compliance_reports',
+                      'security_audit',
+                      'incident_log',
+                      'policy_documents',
+                      'exceptions_departed_licenses',
+                      'exceptions'
+                    ].includes(activeView);
 
-                  <UniversalWorkspaceTable definition={currentTable} />
-                </div>
+                    if (isItDepartmentView) {
+                      setSelectedAsset(row);
+                      setPreviousAssetView(activeView);
+                      setActiveView('it_form');
+                    } else {
+                      setNoticeMessage('no data for other departments');
+                    }
+                  }}
+                />
               </div>
             )}
           </section>
         </main>
       </div>
+
+      <SlashBucketModal
+        isOpen={isSlashBucketOpen}
+        onClose={() => setIsSlashBucketOpen(false)}
+        allColumns={[
+          ...currentTable.columns,
+          { key: 'serial_no', label: 'Serial Number' },
+          { key: 'manufacturer', label: 'Manufacturer' },
+          { key: 'location', label: 'Location' },
+          { key: 'ip_address', label: 'IP Address' },
+          { key: 'department', label: 'Department', className: 'hidden sm:table-cell' },
+          { key: 'assigned_to_source', label: 'Assigned To Source', className: 'hidden md:table-cell' }
+        ]}
+        currentColumns={customColumnsMap[activeView] || currentTable.columns}
+        onSave={(newCols) => {
+          setCustomColumnsMap((prev) => ({ ...prev, [activeView]: newCols }));
+        }}
+      />
+
+      <AddRecordModal
+        isOpen={isAddRecordOpen}
+        onClose={() => setIsAddRecordOpen(false)}
+        onAdd={(newRow) => {
+          setTableOverrides((prev) => {
+            const currentRows = prev[activeView] || currentTable.rows;
+            return { ...prev, [activeView]: [newRow, ...currentRows] };
+          });
+        }}
+      />
+
+      {noticeMessage && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0F172A]/50 p-4">
+          <div className="w-full max-w-sm rounded-[10px] bg-white shadow-lg border border-[#E5E7EB] p-6 space-y-4 text-center">
+            <h3 className="text-[18px] font-semibold text-[#0F172A]">Notice</h3>
+            <p className="text-[14px] text-[#475569]">{noticeMessage}</p>
+            <button
+              type="button"
+              onClick={() => setNoticeMessage(null)}
+              className="w-full h-[36px] rounded-[6px] bg-[#1D4ED8] text-white font-medium text-[14px] hover:bg-[#1E40AF] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8]/40 cursor-pointer"
+            >
+              OK
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
