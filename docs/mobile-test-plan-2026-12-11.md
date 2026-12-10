@@ -152,8 +152,9 @@ Skills the code session uses for E: `expo:expo-animation`, `expo:expo-native-ui`
   (3) Three web-token pairs fail WCAG and were left as they are on the web:
   muted text on the page grey 4.47:1, white on the medium-risk pill 4.18:1,
   faint chevrons 2.66:1. Fix in the web tokens (TL) or accept.
-- Queued for the code session (Hashim, 10 Dec 22:20, not sent yet): KPI tiles
-  misalign when one label wraps (Engineering home: "Unconfirmed critical" takes
+- Sent to the code session 10 Dec 22:25, for tomorrow: (a) remove the
+  "each row opens the records" hint from the Action queue card header on every
+  home; (b) KPI tiles misalign when one label wraps (Engineering home: "Unconfirmed critical" takes
   two lines, so its number and caption sit lower than the other tiles'). Fix:
   fixed label height (two lines) or stretch rows so number baselines and
   caption tops line up across the row; check IT and Finance homes too.
