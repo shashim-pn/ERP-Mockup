@@ -1,0 +1,154 @@
+# pnow-mobile · test plan for 2026-12-11
+
+Owner: Hashim. Sessions: **code** (`Requirements review`, writes `~/ERP-mobile/src`,
+`App.tsx`) and **docs** (this one: `docs/`, bench checks, review). App repo:
+`~/ERP-mobile` → `github.com/pn-erp/pnow-mobile`, main, no PRs.
+Backend for every check: the bench on the office Wi-Fi (`http://172.17.3.189:8001`,
+Administrator or `qa.*@test.localhost`; Hashim signs users in himself).
+
+Goal for the day: every box below ticked or written up as a finding, then the
+**v1 bench APK** (`npx --yes eas-cli build -p android --profile bench`).
+Rule from Hashim: no APK before everything is tested.
+
+Before starting: `git pull`, `npm run typecheck`, `npm test`, `npx expo-doctor`
+on main; the sweep from 2026-12-10 (accessibility, common mistakes, performance,
+platform) must be committed; DEV pill gone from the header; ITA-00014 and
+ticket 6612 restored on the bench.
+
+How each check is written up: `~/ERP-mobile/docs/LOG.md` gets one dated line
+per check (what, where, result). Bugs go to the code session as
+numbered findings with a reproduction; "fixed in <hash>" closes them.
+
+---
+
+## A. Access and permission checks (docs session, then Hashim with qa.* users)
+
+The app must never show, and never let anyone change, what the web would not.
+Compare every result with the same user on `/pn` in the browser.
+
+| # | Check | How | Pass |
+|---|---|---|---|
+| A1 | Department gating | Sign in as each qa.* user; open the launcher | Only departments that user can read; others absent, not greyed |
+| A2 | List read gating | Open every list in the Menu for a user with no read on that DocType | "No access" screen, no request for rows (check bench logs / network tab) |
+| A3 | Record read gating | Deep-open a record the user cannot read (type the ID in the web, copy URL into the preview) | "No access", nothing from the record shown, not even the title |
+| A4 | Edit gating | Record the user can read but not write | No Edit button; no editable fields; long-press bulk bar absent |
+| A5 | Lifecycle gating | Submittable record (Purchase Invoice) as a user without submit/cancel | No Submit / Cancel / Amend in the record menu |
+| A6 | Delete gating | User without delete | No Delete in the menu; and a forced call (curl with that user's cookie) is refused by the server, so the gate is also server-side |
+| A7 | Field-level permlevel | A field with permlevel > 0 (find one in `docs/field-maps/`) | Hidden or read-only exactly as on the web |
+| A8 | Helpdesk agent vs non-agent | Non-agent user opens a ticket | Reply, Assign agent and internal comment absent |
+| A9 | Session expiry | Sign in, then delete the `sid` cookie on the bench (`bench --site pnow.localhost console` → `frappe.db.delete('Sessions', ...)`, commit) and tap anything | One "Signed out" message, back to Login, no half-rendered screen, no retry storm (one check, reused 15 s) |
+| A10 | Sign out | Me → Sign out | Secure store cleared (`expo-secure-store` key gone), back stack cleared, Back does not return to a record |
+| A11 | Server lock | `production` profile: server field hidden/locked; `bench` profile: editable | Matches `eas.json`; locked build cannot be pointed elsewhere |
+| A12 | Role sweep record | For each qa.* user one row: departments seen, lists opened, one record read, one write refused | Table in LOG.md |
+
+Users to sign in (Hashim): `qa.it`, `qa.finance`, `qa.hr`, `qa.helpdesk`,
+`qa.readonly` (whichever exist on the bench; list them with
+`frappe.get_all('User', filters={'name':['like','qa.%']})`).
+
+## B. Bad-network checks (docs session, preview pane and a phone on Wi-Fi)
+
+Tools: Chrome DevTools throttling in the pane is not available, so use the
+bench itself: `tc qdisc` on the PC's Wi-Fi interface for latency and loss, and
+`bench stop` / firewall drop for "server down". On the phone: airplane mode,
+walk out of Wi-Fi range, switch Wi-Fi → mobile data mid-request.
+
+| # | Scenario | Expected (from DESIGN.md and PLAN.md) |
+|---|---|---|
+| B1 | Server unreachable on launch | Login shows "Can't reach the server · Retry"; no spinner forever; Retry works |
+| B2 | Server unreachable after sign-in (list) | Skeleton → "Couldn't load · Retry" within the timeout; cached last list shown marked "cached" if R21 is in (else plain error) |
+| B3 | 2 s latency, 0 loss | Skeletons pulse, no layout jump when data lands, pull-to-refresh spinner ends |
+| B4 | 10 % packet loss | Requests still complete or fail cleanly; no duplicate rows, no duplicate inserts on retry |
+| B5 | Save with the network cut mid-request | Error toast, form stays in Edit with the user's values, Save enabled again; the record is NOT saved twice when the network returns and the user taps Save once |
+| B6 | Insert (New) with the network cut | Same; after reconnect exactly one record exists with that name (check DB) |
+| B7 | Upload attachment with the network cut | One error, file stays pending, retry uploads once (no duplicate File rows) |
+| B8 | Reply with files, network cut after upload | Files are not uploaded again on retry (code session's 5e3731f) |
+| B9 | Timestamp conflict | Edit the same record on the web while the phone is in Edit, then Save on the phone | 417 → "Someone else changed this record · Reload", no silent overwrite |
+| B10 | Airplane mode on, open app from cold | Login screen or cached home, clear offline message, no crash |
+| B11 | Switch Wi-Fi → mobile data during a list load | Load completes or shows Retry; no stuck skeleton |
+| B12 | Very slow (5 s) link search | Link sheet shows its own loading state; typing more cancels the stale search (no old results overwriting new) |
+| B13 | Expired CSRF token | After the server restarts, first write retries once with a fresh token and succeeds |
+
+Every write scenario: dump the DB baseline first, use `e2e-2026-12-11` names,
+and clean up (assets, comments, to-dos, files).
+
+## C. Other security checks (docs session; Hashim where a phone is needed)
+
+| # | Check | How | Pass |
+|---|---|---|---|
+| C1 | No secrets in repo or bundle | `git grep -iE "password|api_key|secret|sid="`; `npx expo export --platform android` then grep the bundle | Nothing but the public server URL |
+| C2 | Session token storage | Code: cookie/session only via `expo-secure-store`; never AsyncStorage or logs | Grep for AsyncStorage, console.log of headers |
+| C3 | Logging | `console.log` of request bodies, cookies or user data | None in production path; `__DEV__` guarded |
+| C4 | Transport | prod/erp-dev profiles use `https://` only; app refuses `http://` unless `EXPO_PUBLIC_SERVER_LOCKED=0` | Check `app.config.js`, `eas.json`, the server-field validator |
+| C5 | Android cleartext | `usesCleartextTraffic` only in the bench profile | `app.config.js` per variant |
+| C6 | Screenshots / recents | Decide: allow (default) or `FLAG_SECURE` on record screens; CEO call | Decision logged |
+| C7 | Input escaping | Comment and reply text with `<script>`, `{{ }}`, quotes | Rendered as text in the app and on the web; nothing executed |
+| C8 | Deep links | Open `pnow-mobile://record/IT Asset/ITA-00001` while signed out | Lands on Login, then the record only if permitted |
+| C9 | Error messages | Server traceback never shown raw | Mapped to the short messages in SCREENS.md |
+| C10 | Dependencies | `npm audit --omit=dev` | No high/critical, or each one noted with why it is fine |
+| C11 | Permissions manifest | Android permissions requested | Only camera (photos), storage read for documents; nothing else |
+| C12 | Back-stack after sign out | A10 above | Covered |
+
+## D. Responsiveness on phones and tablets (code session fixes, docs session checks)
+
+Widths from DESIGN.md 1d. Check in the preview pane with `resize_window`, then
+on real devices: Hashim's phone, one small phone (360 wide if anyone has one),
+and a tablet or the Android emulator's tablet profile once Android Studio is
+installed (Hashim, system terminal).
+
+| # | Width | What to look at |
+|---|---|---|
+| D1 | 360 × 640 | Login, launcher tiles 2-up, list rows, record header with a long name, Save bar above the keyboard, chip row scrolls with edge fade |
+| D2 | 390 × 844 | Same; the reference size |
+| D3 | 430 × 932 | No stretched tiles; KPI numbers not wrapping |
+| D4 | 768 × 1024 tablet portrait | Content column 720 centred, tiles 3-up, lists full width with readable rows, sheets not full-screen |
+| D5 | 1024 × 768 tablet landscape | Column 960, tiles 4-up, record sections 2-up, keyboard does not cover Save |
+| D6 | 1280 wide (web) | Same as D5; no horizontal scroll |
+| D7 | Font scale 1.3× (phone accessibility setting) | Nothing clipped, rows grow, buttons still 44 high |
+| D8 | Rotation mid-edit | Form keeps its values; no remount |
+| D9 | Split-screen on Android | App usable at half height |
+| D10 | Notch / punch-hole and gesture nav | Safe areas: header below the status bar, tab bar above the gesture bar, sheets above it |
+
+Decision needed from Hashim first thing: **phones-only portrait for v1**
+(lock orientation, tablets get the phone layout stretched), or **tablets and
+landscape in** (DESIGN.md 1d as written). The checks above assume the second.
+
+## E. FPS, animation, premium and smooth feel (code session, docs session measures)
+
+Measure, do not guess. Numbers go in LOG.md.
+
+| # | Check | How | Pass |
+|---|---|---|---|
+| E1 | List scroll FPS | Expo dev menu → Perf monitor on a real Android phone; scroll IT Assets (573 rows) fast for 10 s | UI and JS both ≥ 55 fps, no blank cells |
+| E2 | Record open time | Tap row → sections visible | Skeleton within 100 ms, content ≤ 1 s on Wi-Fi |
+| E3 | Section expand/collapse | Reanimated layout animation 200 ms | No jump, no flash, same on Expand all / Collapse all |
+| E4 | Bottom sheet | Spring 250 ms, drag to dismiss, backdrop fade | 60 fps on device, no stutter on first open |
+| E5 | Tab switch | 150 ms cross-fade | No white flash, header does not re-layout |
+| E6 | Press feedback | Every row, tile, button | Ripple (Android) / opacity within 100 ms; nothing feels dead |
+| E7 | Skeleton | Pulse 1.2 s | Same shape as the loaded content (no layout shift when data lands) |
+| E8 | Toast | 3 s, one at a time | Never covers Save; dismisses on tap |
+| E9 | Keyboard | Open a text field at the bottom of a long form | Field and Save bar scroll into view; closing the keyboard does not jump the list |
+| E10 | Reduce motion on | Android "Remove animations" | All durations 0, nothing broken |
+| E11 | JS thread work | Perf monitor while opening a record with 15 sections | JS thread stays responsive (no 500 ms+ freezes); heavy maps memoised |
+| E12 | Cold start | Kill app, open | Splash → launcher ≤ 2 s on Wi-Fi; fonts loaded before first paint (no font swap) |
+| E13 | Premium feel review | Hashim and CEO use the bench APK for 10 minutes each, write down every moment that felt slow, cheap or confusing | List of moments → fixes or decisions |
+| E14 | Web consistency | Side by side with `/pn` for the same record | Same fonts, colours, status tones, labels (DESIGN.md 1c); any difference is a bug unless NAVIGATION/SCREENS say so |
+
+Skills the code session uses for E: `expo:expo-animation`, `expo:expo-native-ui`,
+`expo:expo-design-system`, `frontend-design`, and the project skill
+`.claude/skills/mobile-app-design` (performance-patterns.md).
+
+## F. Order of the day
+
+1. Hashim: decision on D (portrait-only or tablets in); install Android Studio;
+   sign in the qa.* users when asked.
+2. Docs session: A1–A12 with Administrator first (gates visible), then with
+   each qa.* user as Hashim signs them in. Findings to the code session.
+3. Docs session: C1–C11 while the code session fixes A findings.
+4. Docs session: B1–B13 on the preview and the phone. Findings to the code session.
+5. Code session: D fixes; docs session D1–D10 checks.
+6. Code session: E tuning; docs session E1–E12 measurements on a phone; E14.
+7. Both: LOG.md complete, main clean and pushed, PROGRESS.md updated.
+8. v1 bench APK → link to Hashim → E13 with the CEO.
+
+After v1: erp-dev build (`preview` profile, real accounts, reads only until the
+TL approves writes), then prod.
