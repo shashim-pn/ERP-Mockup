@@ -179,10 +179,13 @@ listen on the LAN.
 4. CEO's phone: install **Expo Go** (Play Store / App Store), join the office
    Wi-Fi, scan the QR (Android: inside Expo Go; iPhone: Camera app). First load
    takes up to a minute while Metro bundles; later loads are quick.
-5. Sign in: the server field is prefilled with the LAN address; the CEO signs
-   in with the account Hashim gives him (bench data is the sanitized copy; a
-   qa.* user with the right roles or a bench-only account; never a shared
-   Administrator password in chat).
+5. Sign in: the server field is prefilled with the LAN address. Decided
+   (Hashim, 10 Dec 22:45): the CEO explores as **Administrator** on the local
+   bench; Hashim sends him the credentials himself, outside these sessions.
+   Before he starts, take a bench backup so anything he changes can be put
+   back afterwards: `cd ~/frappe-bench && bench --site pnow.localhost backup`
+   (note the file name in LOG.md). His saves are not tagged, so the backup is
+   the only clean way back.
 6. Send the QR as a picture if he is not at the PC: screenshot the terminal
    QR, or the Expo dev tools page in the browser shows the same QR.
 7. Fallback when the phone cannot see the PC (guest Wi-Fi, client isolation):
