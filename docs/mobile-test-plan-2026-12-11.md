@@ -161,6 +161,37 @@ Skills the code session uses for E: `expo:expo-animation`, `expo:expo-native-ui`
 - Code session's sweep: whatever steps 2–4 it did not finish tonight continue
   before section A.
 
+## G. CEO test over Expo Go (QR), same day
+
+No build needed. The CEO's phone loads the app from this PC over the office
+Wi-Fi, so the PC must stay on and awake and both the bench and Metro must
+listen on the LAN.
+
+1. Bench on the LAN with the site fixed: ERP-Mockup launch entry `bench-lan`
+   (binds 0.0.0.0:8001, `site='pnow.localhost'`, so any Host works). Check from
+   another device: `http://172.17.3.189:8001/api/method/ping` → pong.
+2. Metro for phones, in a terminal tab (not the web one on 8082):
+   `cd ~/ERP-mobile && EXPO_PUBLIC_SERVER_URL=http://172.17.3.189:8001 npx expo start --no-dev --minify`
+   `--no-dev --minify` gives release-like speed so the feel is judged fairly.
+   The terminal prints the QR and `exp://172.17.3.189:8081`.
+3. Firewall: ports 8001 and 8081 open on the PC for the office subnet (check
+   `sudo ufw status` in a system terminal; Hashim).
+4. CEO's phone: install **Expo Go** (Play Store / App Store), join the office
+   Wi-Fi, scan the QR (Android: inside Expo Go; iPhone: Camera app). First load
+   takes up to a minute while Metro bundles; later loads are quick.
+5. Sign in: the server field is prefilled with the LAN address; the CEO signs
+   in with the account Hashim gives him (bench data is the sanitized copy; a
+   qa.* user with the right roles or a bench-only account; never a shared
+   Administrator password in chat).
+6. Send the QR as a picture if he is not at the PC: screenshot the terminal
+   QR, or the Expo dev tools page in the browser shows the same QR.
+7. Fallback when the phone cannot see the PC (guest Wi-Fi, client isolation):
+   `npx expo start --tunnel` moves Metro behind an Expo tunnel, but the bench
+   stays LAN-only, so sign-in still needs the office network.
+
+After the v1 bench APK exists, prefer the APK for feel (true release build,
+no Expo Go banner); the QR route is for the same-day look.
+
 ## F. Order of the day
 
 1. Hashim: decision on D (portrait-only or tablets in); install Android Studio;
