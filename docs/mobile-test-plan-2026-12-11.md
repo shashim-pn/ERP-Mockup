@@ -139,6 +139,16 @@ Skills the code session uses for E: `expo:expo-animation`, `expo:expo-native-ui`
 `expo:expo-design-system`, `frontend-design`, and the project skill
 `.claude/skills/mobile-app-design` (performance-patterns.md).
 
+## Open from 2026-12-10 (decide first thing)
+
+- Ticket 6612 `agent_group` was "Billing" before the stray save on 10 Dec and is
+  still empty: HD Team "Billing" is disabled on the bench, so no picker (app or
+  desk) can choose it. Leave it empty, or approve one direct `set_value` on the
+  local bench to put it back. Nothing else from the two stray saves is open
+  (ITA-00014 fully restored, verified 22:05).
+- Code session's sweep: whatever steps 2–4 it did not finish tonight continue
+  before section A.
+
 ## F. Order of the day
 
 1. Hashim: decision on D (portrait-only or tablets in); install Android Studio;
