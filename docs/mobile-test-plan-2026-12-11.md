@@ -146,6 +146,12 @@ Skills the code session uses for E: `expo:expo-animation`, `expo:expo-native-ui`
   desk) can choose it. Leave it empty, or approve one direct `set_value` on the
   local bench to put it back. Nothing else from the two stray saves is open
   (ITA-00014 fully restored, verified 22:05).
+- Accessibility sweep (aa155c4) left these for Hashim: (1) inputs now use the
+  web's darker input border (3.56:1) instead of the light one (1.74:1); keep or
+  revert. (2) Touch targets are 44 (DESIGN.md); Android's own guide says 48dp.
+  (3) Three web-token pairs fail WCAG and were left as they are on the web:
+  muted text on the page grey 4.47:1, white on the medium-risk pill 4.18:1,
+  faint chevrons 2.66:1. Fix in the web tokens (TL) or accept.
 - Code session's sweep: whatever steps 2–4 it did not finish tonight continue
   before section A.
 
