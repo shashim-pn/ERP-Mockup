@@ -210,3 +210,6 @@ no Expo Go banner); the QR route is for the same-day look.
 
 After v1: erp-dev build (`preview` profile, real accounts, reads only until the
 TL approves writes), then prod.
+
+## Verified 2026-12-10 night
+Sweep steps 1-4 pushed to pnow-mobile main, last commit 81d5c3c. Re-checked here: typecheck clean, 130 tests pass, expo-doctor 20/20, tree clean. Not checked on a device: hardware back, iOS swipe, ripple, status-bar icons, keyboard cover, SSO top inset, tab bar at 1.3x text. Steps 3 and 4 checked at 390 only. Start tomorrow with these on the emulator (sections A-E).
