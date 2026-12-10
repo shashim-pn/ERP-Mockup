@@ -108,9 +108,11 @@ installed (Hashim, system terminal).
 | D9 | Split-screen on Android | App usable at half height |
 | D10 | Notch / punch-hole and gesture nav | Safe areas: header below the status bar, tab bar above the gesture bar, sheets above it |
 
-Decision needed from Hashim first thing: **phones-only portrait for v1**
-(lock orientation, tablets get the phone layout stretched), or **tablets and
-landscape in** (DESIGN.md 1d as written). The checks above assume the second.
+**Decided (Hashim, 2026-12-10 21:50): v1 is phones only, portrait.**
+Orientation locked to portrait in `app.json`; tablets get the phone layout
+centred in a 480-wide column. D4, D5 and D8 drop to a single check that the
+app opens, locks portrait and is usable on a tablet; D6 stays for the web
+preview only. Tablet and landscape layouts move to v2.
 
 ## E. FPS, animation, premium and smooth feel (code session, docs session measures)
 

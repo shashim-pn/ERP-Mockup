@@ -296,6 +296,7 @@ output goes. Read only the sources listed.
 ---
 
 ## Decisions
+- 2026-12-10 — pnow-mobile v1 is phones only, portrait locked (Hashim). Tablet and landscape layouts are v2.
 
 | Date | Decision | By |
 |---|---|---|
