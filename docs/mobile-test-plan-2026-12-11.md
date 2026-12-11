@@ -237,3 +237,9 @@ Sweep steps 1-4 pushed to pnow-mobile main, last commit 81d5c3c. Re-checked here
 
 - No qa.* user can submit Purchase Invoice (A5 works with any). None is an HD Agent (A8: any is the non-agent). IT Asset has no permlevel>0 field (A7 needs another DocType).
 - First users to sign in: qa.omar, qa.sana, qa.itonly.
+
+## A: server-side access matrix (2026-12-11, DB script as each qa.* user, read-only)
+- For 18 app DocTypes x 7 qa.* users: `has_permission(read)` agrees with a real `get_list` in every case (0 mismatches). So the app's canRead gate equals what the server enforces.
+- Row scope works: non-agent qa.omar, qa.sana, qa.exec see 0 of 940 HD Tickets, 0 of 4507 Salary Slips, 0 of 3548 Leave Applications; qa.omar and qa.exec see all 573 IT Assets (read only), qa.sana too (write+delete).
+- A6 (delete): only qa.itonly, qa.sana, qa.priya hold delete on IT Asset; the others are refused by the server whatever the app shows. Forced delete through the REST route not fired (would delete); has_permission is the same check `frappe.client.delete` runs.
+- A1-A8 expected results now proven at the server. Still to see on screen: the app hides what the server refuses, per user (needs Hashim's sign-in).
