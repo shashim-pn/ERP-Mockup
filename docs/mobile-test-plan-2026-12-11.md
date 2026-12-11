@@ -284,3 +284,25 @@ DB backup first (20261211_175317). Test row tagged e2e-1211, deleted afterwards 
 - Consistent: all inputs, selects and Save are 48 px tall with a 1 px #828895 border (3.6:1 on white, passes 3:1 for controls); header buttons 48x48; list rows 56-87 px; body text 13/15/16/22; secondary grey text 6:1 or better.
 - Inconsistent: (1) filter chips (All, Active, Joined this year, Left) are 32 px tall while every other control is 48; (2) the search box is 46 px tall beside the 48 px Filter and New buttons; (3) the bottom tab labels are 11 px, the smallest text in the app (13 px secondary text is the next size up); (4) date fields on the web are typed text (YYYY-MM-DD) while phones use our month sheet: expected, but the phone sheet is untested on a device.
 - No sub-44 px tappable controls other than the chips. No text below 4.5:1 except the white title on the navy header (false positive from the probe) and icon glyphs at 3.6:1 (3:1 is the bar for icons).
+
+## Writes group 2 (record actions), tested 2026-12-11 on the uncommitted working tree
+
+Local bench, web preview at 375 wide, as Administrator. DB backup 20261211_194111 taken first. Test rows tagged e2e-1211 and deleted afterwards; the one existing bill used (PINV-26-06185) was put back (on_hold 0, no release date, no hold comment).
+
+| Action | Result |
+|---|---|
+| Purchase Invoice: Block invoice | Works. Saved on_hold=1, release date and reason; toast "Invoice blocked". |
+| Purchase Invoice: Change release date | Works ("Release date changed"). |
+| Purchase Invoice: Unblock invoice | Works (after confirm); on_hold 0, release date cleared. Menu items switch correctly while blocked. |
+| Purchase Invoice: Create payment entry | Works. Opens a prefilled draft (paid amount = outstanding). Server asked for Reference No; saved as a draft with the reference row to the bill and the right allocated amount. |
+| Purchase Invoice: Payment request | Declines with "create it on the web ERP" for a bill that has payment schedule lines (picker not built). |
+| Purchase Invoice: Debit note | Opens a prefilled draft. First save fails (server: uncheck "Update Outstanding for Self"); after unchecking, the server rejects the total (3167.18 > outstanding 1391.22). Not tested through to a saved note. |
+| Leave Application: Approve | Reaches the server, which refuses: "Leave is applied and approved in Keka until the cutover… Decide it in Keka." (417). The app shows the message correctly. |
+
+Findings for the code session
+1. Leave Approve / Approve as unpaid / Reject will always fail until the Keka cutover. Hide them, or show them only when the server allows it.
+2. Debit/credit note: set update_outstanding_for_self to 0 when return_against is set, as the web form does; otherwise every first save fails.
+3. Debit note total (3167.18) is more than the bill's total (1391.22). Check what make_mapped_doc returns for that bill (items, conversion rate) before blaming the sample.
+4. Native confirm() is suppressed in the Browser pane, so the confirm path still needs a check on a real phone.
+
+Not tested: credit note on a Sales Invoice, Reject leave, submitted payment entry, held-back list.
