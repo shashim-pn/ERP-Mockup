@@ -253,3 +253,11 @@ Findings sent to the code session: (1) BLOCKER: the bench profile is http://, an
 - 500 shows "Couldn't load" with the server's raw exception text (finding 7). A 2.5 s delay still loads (IT menu needs about 27 calls).
 - FINDING 6: no request timeout anywhere, so a stalled network waits forever. FINDING 7: 5xx shows body.exception to the user.
 - Not run: packet loss, mobile-data switch, airplane mode (need the phone or tc), duplicate insert after timeout (waits on finding 6).
+
+## Device checks on the emulator (2026-12-11, Android 15 pn_phone, Expo Go, Administrator, app at af01557+)
+Emulator font scale was already 1.3, so every screen below was seen at 1.3x text.
+- Pass: launcher has no tabs; IT home KPI numbers align, no hint line; hardware back walks record > list > home > launcher, then "Leave the app?" with Stay/Leave; search with keyboard filters the list (typed "pnow"); filter sheet Min/Max pills side by side, Apply (1) stays visible with the field focused, the badge, the removable chip and the filtered rows all agree; record page (hero, Identity card, label/value rows) fine; portrait stays locked with the screen rotation forced; Helpdesk menu and ticket page render (Conversation tabs, pinned reply box with Reply/Internal comment, Edit bar, 3 tabs).
+- Smoothness (gfxinfo, 16 swipes up/down a long list): 744 frames, 1 janky (0.13%), p50 to p99 16 ms, 0 missed vsync, 0 slow UI frames. Emulator GPU, so a real phone still needs a look.
+- Log: logcat shows no JS errors or crashes during the session.
+- Notes: (1) the ticket page at 1.3x leaves little room for the conversation: reply box + Edit bar + tab bar take about 30% of the screen; propose collapsing the reply box to one line until tapped, or hiding Edit while composing. (2) Changing the system font size remounts the app on the launcher (acceptable). (3) The round gear over the avatar is Expo Go's own tools button; not in the real build.
+- Not done: iOS (swipe back, status bar), real keyboard docked (emulator keyboard was floating), Edit/New forms with the keyboard, Microsoft sign-out then sign-in again, packet loss / airplane mode on this emulator, other qa.* users on screen, a physical phone.
