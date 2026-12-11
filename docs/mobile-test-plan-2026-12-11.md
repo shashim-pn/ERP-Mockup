@@ -273,3 +273,9 @@ Findings for the code session:
 1. Finance KPI wording: "Bills unpaid 0" next to "Bills overdue 9", and "Invoices unpaid 7" next to 57 overdue sales invoices. Unpaid counts only status Unpaid, so overdue ones are excluded. Label as "Unpaid, not yet due" or count Unpaid + Overdue + Partly Paid.
 2. Security KPI wording: "Open incidents 10" next to "S1 / S2 92 critical and high incidents" reads as 92 of 10. The 92 is not limited to open ones; say "all-time" or filter to open.
 3. For a user who may read a DocType but is row-scoped to nothing (omar on IT Assets), tiles show 0 and the list "No assets". It is correct, but a short "You may see only your own records" hint would stop it looking like an empty system.
+
+## Writes, group 1 (fa6d3ef) on the bench, web preview 390 wide, Administrator
+DB backup first (20261211_175317). Test row tagged e2e-1211, deleted afterwards (Designation count back to 77).
+- (a) Designation, generic screen: New (required field, Save) works; Edit saves a description (checked in the DB); Delete asks for confirmation and removes the row. Pass. Notes: on the New and Edit forms the inputs sit in a narrow right-hand column beside the label, so Description and long names are cramped at 390; stacked label-over-input would use the full width. The Skills child-table sheet opens, but the Skill picker has no records on this bench ("No matches"), so adding a row was not exercised.
+- Not yet run: (b) submit/cancel/amend, (c) depends_on + child rows with data, (d) user without write.
+- The HR menu logs one 500 resource error on open (the old untraced one); not caused by group 1.
