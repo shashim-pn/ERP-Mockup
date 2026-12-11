@@ -243,3 +243,13 @@ Sweep steps 1-4 pushed to pnow-mobile main, last commit 81d5c3c. Re-checked here
 - Row scope works: non-agent qa.omar, qa.sana, qa.exec see 0 of 940 HD Tickets, 0 of 4507 Salary Slips, 0 of 3548 Leave Applications; qa.omar and qa.exec see all 573 IT Assets (read only), qa.sana too (write+delete).
 - A6 (delete): only qa.itonly, qa.sana, qa.priya hold delete on IT Asset; the others are refused by the server whatever the app shows. Forced delete through the REST route not fired (would delete); has_permission is the same check `frappe.client.delete` runs.
 - A1-A8 expected results now proven at the server. Still to see on screen: the app hides what the server refuses, per user (needs Hashim's sign-in).
+
+## C: static security review of the app source (2026-12-11, app at c1240f7)
+Clean: no console logging, no secrets in src, the password field is held in state only and never stored, SecureStore holds only the server URL, department and section toggles, logout POSTs the server logout and clears the CSRF token, report scripts are no longer executed.
+Findings sent to the code session: (1) BLOCKER: the bench profile is http://, and a release Android build blocks cleartext, so the bench APK would not reach the server (Expo Go hides it). Needs expo-build-properties usesCleartextTraffic true for http profiles only. (2) android.allowBackup false. (3) The SSO WebView keeps the Microsoft sign-in session after app sign-out (shared phone: next person is signed in as the previous user). (4) SSO WebView navigation not restricted to https. (5) confirm no logging / password stored.
+
+## B: bad network in the preview (fetch faked on the server calls)
+- B1/B2 pass: server unreachable on a list shows "Couldn't load · Can't reach the server · Retry"; one request per Retry (no storm); Retry after recovery loads the list.
+- 500 shows "Couldn't load" with the server's raw exception text (finding 7). A 2.5 s delay still loads (IT menu needs about 27 calls).
+- FINDING 6: no request timeout anywhere, so a stalled network waits forever. FINDING 7: 5xx shows body.exception to the user.
+- Not run: packet loss, mobile-data switch, airplane mode (need the phone or tc), duplicate insert after timeout (waits on finding 6).
