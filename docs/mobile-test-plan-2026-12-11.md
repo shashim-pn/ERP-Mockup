@@ -313,3 +313,11 @@ Not tested: credit note on a Sales Invoice, Reject leave, submitted payment entr
 - Child tables on this asset (Relationships 3, Components 5, Installed Software 42, Software History 76) are not in the chip row; check whether they should be.
 - Debit note total question closed: bill PINV-26-06185 has a line item of 3167.18 but a grand total of 1391.22 (inconsistent imported data). make_debit_note maps the item correctly, so the server and app are right.
 - Not yet checked on screen: chip row at 1.3x font scale (emulator), leave actions hidden with the Keka note, return note first save after the update_outstanding_for_self fix.
+
+## Keka gating and return notes, checked 2026-12-11 (web preview at 390, uncommitted tree)
+
+- Leave Application (Open, HR-LAP-2026-04438): the Keka note ("Leave is applied and approved in Keka until the cutover…") shows under the header, and the record menu offers only Open on web, Email, Delete. Approve / As unpaid / Reject are hidden. Verified.
+- Credit note on a Sales Invoice (INV-01637): first save no longer fails on "Update Outstanding for Self" (fix works). The next server rule then rejects it: the mapped credit note (34122.39) exceeds the invoice's outstanding (11402.57).
+- Cause is the bench data, not the app: for this invoice and for bill PINV-26-06185 the line item amount does not match the document total (imported QuickBooks rows). No unpaid invoice with consistent lines exists, and creating one needs GST fields (Place of Supply), so a saved credit/debit note was not achieved. Treat as: request reaches the server, mapping correct, server rules surface as readable messages.
+- Nothing was written in this pass (the draft was discarded); no cleanup needed.
+- Still open: chip row and sections at 1.3x font scale on the emulator (emulator not running), a real saved return note, Reject leave (blocked by Keka rule on this site anyway).
