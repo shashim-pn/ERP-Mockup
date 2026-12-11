@@ -262,3 +262,14 @@ Emulator font scale was already 1.3, so every screen below was seen at 1.3x text
 - Notes: (1) the ticket page at 1.3x leaves little room for the conversation: reply box + Edit bar + tab bar take about 30% of the screen; propose collapsing the reply box to one line until tapped, or hiding Edit while composing. (2) Changing the system font size remounts the app on the launcher (acceptable). (3) The round gear over the avatar is Expo Go's own tools button; not in the real build.
 - Not done: iOS (swipe back, status bar), real keyboard docked (emulator keyboard was floating), Edit/New forms with the keyboard, Microsoft sign-out then sign-in again, packet loss / airplane mode on this emulator, other qa.* users on screen, a physical phone.
 - Ticket composer (83cfcbe) re-checked on the emulator at 1.3x: idle = one row (input, attach, send), Conversation shows about 3 entries instead of 2; focused = Reply/Internal chips appear, Edit bar hidden, input sits above the keyboard. Pass. (The emulator needed a double-R reload to pick up the new bundle.)
+
+## On-screen access pass with throwaway users (2026-12-11, web preview at 390 wide, local bench)
+Users e2e1211.omar / itonly / sana / exec cloned the roles of the qa.* users, were created after a DB backup (20261211_172737) and deleted afterwards (users back to 122).
+- omar (baseline only): launcher shows IT, Marketing, Helpdesk. IT home shows 0 tracked assets, licence tile "—" (403), Assets list "No assets". Matches server row scope. Pass.
+- itonly: sees IT (573 assets, 45 licences, 23 audits overdue), Insights, Security (10 open incidents, 300 critical vulns), Marketing, Helpdesk. Pass.
+- exec: sees Finance, HR & LMS, IT, Insights, Marketing, Helpdesk; Finance home loads, bank tile "—" (403). Pass.
+- sana: sees My Tasks, HR & LMS, IT, Engineering (27 services), Insights, Security, Marketing, Helpdesk. Pass.
+Findings for the code session:
+1. Finance KPI wording: "Bills unpaid 0" next to "Bills overdue 9", and "Invoices unpaid 7" next to 57 overdue sales invoices. Unpaid counts only status Unpaid, so overdue ones are excluded. Label as "Unpaid, not yet due" or count Unpaid + Overdue + Partly Paid.
+2. Security KPI wording: "Open incidents 10" next to "S1 / S2 92 critical and high incidents" reads as 92 of 10. The 92 is not limited to open ones; say "all-time" or filter to open.
+3. For a user who may read a DocType but is row-scoped to nothing (omar on IT Assets), tiles show 0 and the list "No assets". It is correct, but a short "You may see only your own records" hint would stop it looking like an empty system.
