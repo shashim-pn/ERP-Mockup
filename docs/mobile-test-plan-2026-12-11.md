@@ -306,3 +306,10 @@ Findings for the code session
 4. Native confirm() is suppressed in the Browser pane, so the confirm path still needs a check on a real phone.
 
 Not tested: credit note on a Sales Invoice, Reject leave, submitted payment entry, held-back list.
+
+## Record screen priority + group 2 fixes, checked 2026-12-11 (web preview at 390, uncommitted tree)
+
+- IT Asset ITA-00014: "Asset events · 6" chip sits directly under the header; tapping it opens Asset events already filtered to that asset (6 rows). Identity opens first. Order: Identity, Lifecycle, Assignment, Physical audit, Notes, Compliance, Defender, Vulnerabilities, Purchase, Hardware, Network, Warranty, Cloud, then System IDs, Last seen per source, Discovery, then Attachments, Assigned to, Activity. Matches the brief.
+- Child tables on this asset (Relationships 3, Components 5, Installed Software 42, Software History 76) are not in the chip row; check whether they should be.
+- Debit note total question closed: bill PINV-26-06185 has a line item of 3167.18 but a grand total of 1391.22 (inconsistent imported data). make_debit_note maps the item correctly, so the server and app are right.
+- Not yet checked on screen: chip row at 1.3x font scale (emulator), leave actions hidden with the Keka note, return note first save after the update_outstanding_for_self fix.
