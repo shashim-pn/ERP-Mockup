@@ -340,3 +340,35 @@ Notes
 - Chip row: edge fades removed, half-cut chip is the scroll cue; wraps on wide web.
 - Org Chart (HR menu): opens the web org chart page (/pn#page/org-chart) instead of the "has no menu" error. A native screen is not built.
 - Test user e2e1211.perf@example.com created for the emulator and deleted afterwards (122 users, as before).
+
+## Parallel department sweep, 2026-12-11 (4 workers, web preview 390x844, local bench, tag e2e-1211)
+
+Workers: IT + Engineering, Finance, HR/LMS/My Tasks, Security/Helpdesk/Insights/Marketing. Each used its own tab; they shared the pn_dept localStorage key, so tabs sometimes jumped department and a few steps were repeated or script-clicked. Reproduce any single odd result before treating it as a bug.
+
+Cleanup verified by DB after all workers finished: 17 doctypes back to baseline, 0 tagged records left, 0 emails queued. Script deletes: SECINC-0630, HD Ticket 6632 and one orphan Communication (the app could not delete them, see S1). Version table grew by a few audit rows.
+
+CRUD passed (create, read, edit persisted, delete, count restored): IT Asset, Software Licence, Engineering Service, Product Release, PN Task, Payment Entry draft, Bank Transaction draft, Security Incident (create/edit only), Vulnerability, Helpdesk ticket (with requester).
+Blocked in the app: Journal Entry, Purchase Invoice, Sales Invoice (no line-items tables), Expense Claim (no Expenses table, exchange rate 0). Not attempted by design: leave create, employee create, payroll and other held-back actions.
+
+Defects, in priority order
+- P1 Bank Transaction saves completely empty (no date, account, amount 0) instead of a required-field message.
+- P1 Security Incident create also creates an HD Ticket (raised_by a real staff email on the local copy); the two block each other's delete. Backend behaviour: report to TL, no app fix.
+- P1 get_count is called on Single doctypes (Leave Control Panel, IT Sync Settings, Collections/Stable/Plaid/Vendor/Subscription settings): 500 every time. IT Sync Settings screen shows a "Couldn't load" that Retry cannot fix. App fix: skip counts for single doctypes, show the settings record or a web-only row.
+- P1 Insights Menu: "Workspace Sidebar Insights not found" raw text. App fix: friendly fallback or web-only row.
+- P2 Forms that cannot be completed: Journal Entry (no Accounts rows, raw "Stock In Hand" server text), Purchase/Sales Invoice (no Items table, Place of Supply only after save), Expense Claim (no Expenses table, exchange rate 0 not defaulted, Save & Submit still offered). Decide per doctype: add child-table editing, or make New open on web.
+- P2 Payment Entry: required fields not shown up front (exchange rates, received amount, reference no/date); account pickers list other companies' and wrong-type accounts.
+- P2 Leave application on Keka-owned setting still offers Edit/Submit and New Leave has no Keka note; HR Home says "66 Leave applications to approve".
+- P2 Helpdesk New ticket: "Administrator is not a valid Email Address" (Raised By not marked required); Ticket analytics/summary show "0 rows" with empty filters while Marketing shows "needs filters, open on web".
+- P2 Stale "Fill in: ..." banner stays after fields are filled; required fields are not highlighted (seen on IT Asset, Journal Entry, others).
+- P2 Invalid Release Date gives "Something went wrong"; date inputs are plain YYYY-MM-DD text.
+- P2 Employees filter: list stays scrolled down after Apply, first matches hidden.
+- P2 PN Task: cannot be completed, subject/status not editable, priority not set.
+- P3 Misleading empty state "You may only see records assigned to you" for Administrator on truly empty lists; old rows stay under a new filter until data loads.
+- P3 Raw developer labels: "Asset Name (label, not key)", "Purchase Invoice (finance site id)", "Assigned To (Entra UPN)"; labels wrap at half width; "Series" shows raw pattern "HR-EXP-.YYYY.-".
+- P3 Money drops trailing zeros ("INR 1,56,205.9"); spaced minus "USD -3,335.85".
+- P3 Headers truncate titles next to New ("Purchase invo...", "Software licen..."); avatar/New/⋯ order differs between screens; "New Software License" spelling.
+- P3 Raw IDs where names belong (Reports to HR-EMP-00024), "1 lessons", "1658 The policy", raw "B · 10000" in salary slip.
+- P3 Menu: duplicate section "LEAVE & ATTENDANCE" and "LEAVE AND ATTENDANCE", empty-circle icons, Helpdesk menu lacks Tickets entry, Security Ticket Queue mixes ticket types.
+- P3 Bottom tab highlight wrong on several screens (Home stays active); missing accessibility names on chips, menu items, related chip; hidden screens stay in the accessibility tree.
+- P3 Finance Home fires about 100 get_count requests at once.
+- Not covered: Suppliers/Customers, Expense claims list, most Finance menu entries, 1440 layout, emulator at 1.3x, real device, iOS.
