@@ -219,3 +219,21 @@ Sweep steps 1-4 pushed to pnow-mobile main, last commit 81d5c3c. Re-checked here
 - 160 report links: 2 point at reports that don't exist: Professional Tax Deductions, Wiki Broken Links.
 - To check in the app: those 5 must show a plain "not available on this server", no crash, no retry loop.
 - Still to do: screen sweep (every department menu opens at 390), qa.* sign-ins for A2-A8, device checks.
+
+## A: Administrator pass (2026-12-11, read-only)
+- A1 pass: launcher shows 9 departments; server has_permission(read) is true for all 9 probes as Administrator.
+- A9 and A10 not run on Administrator (they end Hashim's preview session). Run them last, with him.
+- Expected read access per qa.* user from the DB (IT w/s/d = IT Asset write/submit/delete):
+
+| user | Tasks | Fin | HR | IT | Eng | Ins | Sec | Mkt | HD | IT w/s/d |
+|---|---|---|---|---|---|---|---|---|---|---|
+| qa.secmgr | - | - | - | Y | - | - | - | - | Y | none |
+| qa.exec | - | Y | Y | Y | - | Y | - | Y | Y | none |
+| qa.itonly | - | - | - | Y | - | Y | Y | Y | Y | w+d |
+| qa.sana | Y | - | Y | Y | Y | Y | Y | Y | Y | w+d |
+| qa.omar | - | - | - | Y | - | - | - | - | Y | none |
+| qa.devansh | - | - | - | Y | - | - | - | - | Y | none |
+| qa.priya | - | - | - | Y | - | Y | Y | Y | Y | w+d |
+
+- No qa.* user can submit Purchase Invoice (A5 works with any). None is an HD Agent (A8: any is the non-agent). IT Asset has no permlevel>0 field (A7 needs another DocType).
+- First users to sign in: qa.omar, qa.sana, qa.itonly.
