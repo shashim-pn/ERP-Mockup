@@ -213,3 +213,9 @@ TL approves writes), then prod.
 
 ## Verified 2026-12-10 night
 Sweep steps 1-4 pushed to pnow-mobile main, last commit 81d5c3c. Re-checked here: typecheck clean, 130 tests pass, expo-doctor 20/20, tree clean. Not checked on a device: hardware back, iOS swipe, ripple, status-bar icons, keyboard cover, SSO top inset, tab bar at 1.3x text. Steps 3 and 4 checked at 390 only. Start tomorrow with these on the emulator (sections A-E).
+
+## Route sweep, data layer (2026-12-11, Administrator, read-only, app at c9cd96c)
+- 438 DocType links over every sidebar (incl. linked workspaces): 435 list fine from the DB with meta fields. 3 point at DocTypes that don't exist here: Repost Accounting Ledger Settings, Vendor Invoice, Wiki Feedback.
+- 160 report links: 2 point at reports that don't exist: Professional Tax Deductions, Wiki Broken Links.
+- To check in the app: those 5 must show a plain "not available on this server", no crash, no retry loop.
+- Still to do: screen sweep (every department menu opens at 390), qa.* sign-ins for A2-A8, device checks.
