@@ -321,3 +321,22 @@ Not tested: credit note on a Sales Invoice, Reject leave, submitted payment entr
 - Cause is the bench data, not the app: for this invoice and for bill PINV-26-06185 the line item amount does not match the document total (imported QuickBooks rows). No unpaid invoice with consistent lines exists, and creating one needs GST fields (Place of Supply), so a saved credit/debit note was not achieved. Treat as: request reaches the server, mapping correct, server rules surface as readable messages.
 - Nothing was written in this pass (the draft was discarded); no cleanup needed.
 - Still open: chip row and sections at 1.3x font scale on the emulator (emulator not running), a real saved return note, Reject leave (blocked by Keka rule on this site anyway).
+
+## Smoothness, measured 2026-12-11 (emulator pn_phone, 1.3x font, Expo Go, dumpsys gfxinfo)
+
+Software-rendered emulator: compare before/after, do not read as absolute. A real phone should do better.
+
+| Action | Frames | gfxinfo "janky" | Worst frame |
+|---|---|---|---|
+| Scroll IT Assets list (12 swipes) | 561 | 1 (0.18%) | n/a |
+| Scroll a long asset record (20 swipes) | 830 | 6 (0.72%) | n/a |
+| Switch tabs x18 | 1007 | 19 (1.9%) | n/a |
+| Open and close a record x6 | 443 | 24 (5.4%) | 33.5 ms (2 frames over 33 ms of 120, none over 50 ms) |
+| Expand/collapse a section x6 | 85 | 13 | 16.9 ms, no frame over 33 ms |
+
+Notes
+- gfxinfo's "janky" counts frames that miss their deadline, including by a fraction of a millisecond. The real stutter measure is frames over two vsync periods (33 ms): none while toggling a section, two while opening six records.
+- History of the section toggle: height tween 13/113; opacity + mount/unmount 19/110; mounted + height tween 13/108; mounted + one-step height + fade 13/85 (no frame over 16.9 ms). The last one shipped (b685ff4).
+- Chip row: edge fades removed, half-cut chip is the scroll cue; wraps on wide web.
+- Org Chart (HR menu): opens the web org chart page (/pn#page/org-chart) instead of the "has no menu" error. A native screen is not built.
+- Test user e2e1211.perf@example.com created for the emulator and deleted afterwards (122 users, as before).
