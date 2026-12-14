@@ -393,3 +393,17 @@ Defects, in priority order
 - Finance Home sends each of six counts twice (not deduped when sequential).
 - "Predict Leads" chip was not reproducible.
 - Open-in-web link target not checked at runtime.
+
+## Department sweep on the new pages, 2026-12-14 (app at d0d6795, web 390 wide, 3 workers, tag e2e-1214)
+
+All test records deleted; counts back to baseline for every doctype checked.
+
+**Passed:** Org Chart (1 fetch of 125 rows, 0 refetch on taps, 0 blank frames, manager chain, "No direct reports", back navigation); child-row sheet; Journal Entry, Payment Entry, Bank Transaction create/edit/delete; payment-schedule sheet; Expense Claim web fallback; IT Asset, Software License, Engineering Service, Product Release, Vulnerability, Helpdesk CRUD; no horizontal scroll; inputs share one 8px radius.
+
+**P2 found (sent to the code session):** wrong server message shown on failed insert (informational Item Price alert instead of the real error); Save/Submit errors offscreen when scrolled; Payment Entry Party Type lists every DocType; item pickers offer items the doctype rejects; duplicate React keys in the child-row sheet; Vulnerability Severity blank saves as Critical; year shown as "2,023"; HD ticket HTML loses breaks.
+
+**P3 found:** touch targets under 44px (New 32, chips 40, search 42, Add a row 36); child-row sheet no gutter; native confirm() on delete; stale error banner; Org Chart clipping and scroll position; stale tab highlight; Org Chart 404 request; assorted wording.
+
+**Not an app bug, for the TL:** Sales Invoice save blocked on the bench by the India GST category check; HD ticket delete leaves orphan Comment/ToDo/Communication and reuses numbers; Security Incident and its HD ticket block each other's delete; Helpdesk Edit has no Status control (decision needed).
+
+**Not tested:** keyboard over Save (no soft keyboard in the pane), Reply to requester (sends email), Leave create (Keka gating), ERPNext Task CRUD (no menu row), Sales Invoice save/edit/delete and Purchase Invoice end to end (bench data).
