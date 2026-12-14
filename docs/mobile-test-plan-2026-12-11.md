@@ -372,3 +372,24 @@ Defects, in priority order
 - P3 Bottom tab highlight wrong on several screens (Home stays active); missing accessibility names on chips, menu items, related chip; hidden screens stay in the accessibility tree.
 - P3 Finance Home fires about 100 get_count requests at once.
 - Not covered: Suppliers/Customers, Expense claims list, most Finance menu entries, 1440 layout, emulator at 1.3x, real device, iOS.
+
+## Defect fixes and polish, re-tested 2026-12-11 (web preview 390 wide, local bench)
+
+| Commit | What changed | Re-test |
+|---|---|---|
+| cfbc295 | P1: bank transactions need date and account, no counts on Single doctypes, calm Insights menu fallback | Re-run of the 17-doctype count check matched the baselines; no 500s on Single doctypes |
+| 98543f2 | P2: forms with required table rows open the web ERP, live field errors, friendly messages, Keka leave gating, honest empty states, Inter Bold registered | Worker re-test passed; test records tagged e2e-1211 removed, counts back to baseline |
+| bb8bbf9 | Polish: one control size (44) and one radius scale, two-line link picker rows, calendar for dates, clean labels, two-decimal money, batched counts | Checked on web at 390; not yet on a phone or iOS |
+
+## Phone sign-in against the local bench (2026-12-11 evening)
+
+- The bench listens on 0.0.0.0:8001. A phone reached it and loaded IT counts, the Helpdesk menu and a record (all 200 in the bench log).
+- Cause of "can't reach the server": the Android password manager wrote "Administrator" into the Server field, and a saved server address overrode the default. Browser pages on :8083 are also blocked by the bench's CORS list (only http://pnow.localhost:8082).
+- Fix in the working tree, not committed: Server shown as text with Check and Change, autofill off on it, Email/Password marked as the login pair, address normalising, exact-address errors. 185 jest tests pass, tsc clean.
+- Still open: Microsoft sign-in on erp-dev from a phone, any iOS check, and a real-phone pass of the sign-in fix.
+
+## Minor notes
+
+- Finance Home sends each of six counts twice (not deduped when sequential).
+- "Predict Leads" chip was not reproducible.
+- Open-in-web link target not checked at runtime.
